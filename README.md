@@ -22,6 +22,14 @@ FIREBASE_DATABASE_URL=https://your-project-default-rtdb.firebaseio.com
 npm run config
 ```
 
+4. Seed Firebase with demo blog posts and community messages:
+
+```bash
+npm run seed
+```
+
+Use `npm run seed:force` to overwrite existing Firebase data.
+
 This creates `config.js`, which is loaded by the HTML pages. Do not commit `.env` or `config.js`.
 
 ## Pages

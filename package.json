@@ -2,6 +2,8 @@
   "name": "clash3dhub",
   "private": true,
   "scripts": {
-    "config": "node scripts/generate-config.mjs"
+    "config": "node scripts/generate-config.mjs",
+    "seed": "node scripts/seed-firebase.mjs",
+    "seed:force": "node scripts/seed-firebase.mjs --force"
   }
 }

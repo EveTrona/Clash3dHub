@@ -8,42 +8,20 @@
     databaseURL: (window.FIREBASE_DATABASE_URL || '').trim(),
   };
 
-  const seedMessages = [
-    {
-      id: crypto.randomUUID ? crypto.randomUUID() : `msg-${Date.now()}-1`,
-      username: 'Nova',
-      text: 'Welcome to the Clash3D community hub. Share your best runs and squad calls!',
-      timestamp: new Date().toISOString(),
-      replies: [
-        {
-          id: crypto.randomUUID ? crypto.randomUUID() : `reply-${Date.now()}-1`,
-          username: 'Rex',
-          text: 'Love the lane tempo focus.',
-          timestamp: new Date().toISOString(),
-        },
-      ],
-      comments: [
-        {
-          id: crypto.randomUUID ? crypto.randomUUID() : `comment-${Date.now()}-1`,
-          username: 'Mina',
-          text: 'I will share a replay soon.',
-          timestamp: new Date().toISOString(),
-        },
-      ],
-      emojis: [
-        { id: 'thumbs-up', label: '👍', count: 2, users: ['Nova', 'Rex'] },
-      ],
-    },
-    {
-      id: crypto.randomUUID ? crypto.randomUUID() : `msg-${Date.now()}-2`,
-      username: 'Rex',
-      text: 'The 3-lane shooter feels amazing. I love the fast lane switches!',
-      timestamp: new Date().toISOString(),
-      replies: [],
-      comments: [],
-      emojis: [{ id: 'fire', label: '🔥', count: 1, users: ['Nova'] }],
-    },
-  ];
+  const seedMessages = () =>
+    Array.isArray(window.COMMUNITY_MESSAGES) && window.COMMUNITY_MESSAGES.length
+      ? window.COMMUNITY_MESSAGES
+      : [
+          {
+            id: 'msg-fallback',
+            username: 'Nova',
+            text: 'Welcome to the Clash3D community hub. Share your best runs and squad calls!',
+            timestamp: new Date().toISOString(),
+            replies: [],
+            comments: [],
+            emojis: [],
+          },
+        ];
 
   function normalizeReply(reply, fallbackTimestamp) {
     return {
@@ -110,7 +88,7 @@
       if (!response.ok) throw new Error(`Firebase read failed: ${response.status}`);
 
       const payload = await response.json();
-      if (!payload) return null;
+      if (!payload) return [];
 
       return normalizeMessages(Array.isArray(payload) ? payload : Object.values(payload));
     } catch (error) {
@@ -144,18 +122,23 @@
     async getMessages() {
       try {
         const remoteMessages = await loadMessagesFromFirebase();
-        if (remoteMessages && remoteMessages.length) {
-          return remoteMessages;
+        if (remoteMessages !== null) {
+          if (remoteMessages.length) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteMessages));
+            return remoteMessages;
+          }
         }
 
         const stored = localStorage.getItem(STORAGE_KEY);
-        if (!stored) return normalizeMessages(seedMessages);
+        if (!stored) return normalizeMessages(seedMessages());
         const parsed = JSON.parse(stored);
-        const normalized = normalizeMessages(Array.isArray(parsed) && parsed.length ? parsed : seedMessages);
+        const normalized = normalizeMessages(
+          Array.isArray(parsed) && parsed.length ? parsed : seedMessages()
+        );
         return normalized;
       } catch (error) {
         console.warn('Unable to read chat messages:', error);
-        return normalizeMessages(seedMessages);
+        return normalizeMessages(seedMessages());
       }
     },
 
@@ -186,6 +169,18 @@
     async saveProfile(username) {
       localStorage.setItem(PROFILE_KEY, username);
       return username;
+    },
+
+    async seedFirebaseIfEmpty() {
+      const remoteMessages = await loadMessagesFromFirebase();
+      if (remoteMessages === null) return { seeded: false, reason: 'not-connected' };
+      if (remoteMessages.length) return { seeded: false, reason: 'already-has-data' };
+
+      const seeded = normalizeMessages(seedMessages());
+      if (!seeded.length) return { seeded: false, reason: 'no-seed-data' };
+
+      await this.saveMessages(seeded);
+      return { seeded: true, count: seeded.length };
     },
   };
 
@@ -555,13 +550,14 @@
     const profileName = await CommunityAPI.getProfile();
     usernameInput.value = profileName;
 
-    let allMessages = await CommunityAPI.getMessages();
-
     if (FIREBASE_CONFIG.databaseURL) {
       statusText.textContent = 'Connected to Firebase. New posts will sync to the database.';
+      await CommunityAPI.seedFirebaseIfEmpty();
     } else {
       statusText.textContent = 'Firebase is not configured. Run npm run config after setting .env.';
     }
+
+    let allMessages = await CommunityAPI.getMessages();
 
     const renderVisibleMessages = () => {
       const visibleMessages = filterMessages(allMessages, searchInput.value);

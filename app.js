@@ -20,8 +20,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  if (livePosts) {
-    livePosts.textContent = '12';
+  if (livePosts && window.Clash3DCommunity?.CommunityAPI) {
+    window.Clash3DCommunity.CommunityAPI.getMessages().then((messages) => {
+      livePosts.textContent = String(messages.length);
+    });
+  } else if (livePosts && Array.isArray(window.COMMUNITY_MESSAGES)) {
+    livePosts.textContent = String(window.COMMUNITY_MESSAGES.length);
   }
 
   if (currentDate) {
