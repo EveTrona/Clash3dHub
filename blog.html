@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clash3D Blog</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="page blog-page">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">⚡</span>
+        <span>Clash3D Hub</span>
+      </a>
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="index.html">Overview</a>
+        <a href="dashboard.html">Community</a>
+        <a class="active" href="blog.html">Blog</a>
+      </nav>
+      <button class="menu-toggle" type="button" aria-label="Toggle navigation">☰</button>
+    </header>
+
+    <main class="blog-layout">
+      <section class="blog-hero panel">
+        <div>
+          <p class="eyebrow">Clash3D Blog</p>
+          <h1>Strategy, updates, and squad stories</h1>
+          <p class="hero-copy">
+            Browse guides, patch notes, and community highlights. Sort by date or title, and filter by category.
+          </p>
+        </div>
+        <div class="blog-hero-stats">
+          <div>
+            <p class="stat-value" id="blog-total-count">0</p>
+            <p class="muted">Published posts</p>
+          </div>
+          <div>
+            <p class="stat-value" id="blog-category-count">0</p>
+            <p class="muted">Categories</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="blog-toolbar panel" aria-label="Blog filters">
+        <div class="blog-toolbar-group">
+          <p class="toolbar-label">Category</p>
+          <div class="filter-chips" id="blog-category-filters"></div>
+        </div>
+        <div class="blog-toolbar-group blog-toolbar-sort">
+          <label class="toolbar-label" for="blog-sort">Sort by</label>
+          <select id="blog-sort" class="blog-select">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="title-asc">Title A → Z</option>
+            <option value="title-desc">Title Z → A</option>
+            <option value="read-time">Longest read</option>
+          </select>
+        </div>
+      </section>
+
+      <div class="blog-results-bar">
+        <p class="muted" id="blog-result-count">0 posts</p>
+      </div>
+
+      <section class="blog-grid" id="blog-grid" aria-live="polite"></section>
+
+      <section class="blog-empty panel" id="blog-empty" hidden>
+        <h2>No posts found</h2>
+        <p class="muted">Try another category or reset your filters.</p>
+      </section>
+    </main>
+
+    <script src="blog-data.js"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const posts = Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
+        const total = document.getElementById('blog-total-count');
+        const categoryCount = document.getElementById('blog-category-count');
+
+        if (total) {
+          total.textContent = String(posts.length);
+        }
+
+        if (categoryCount) {
+          const categories = new Set(posts.map((post) => post.category).filter(Boolean));
+          categoryCount.textContent = String(categories.size);
+        }
+      });
+    </script>
+    <script src="blog.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
