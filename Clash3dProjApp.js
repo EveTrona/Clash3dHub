@@ -5,7 +5,7 @@
   const MAX_FILE_SIZE = 250 * 1024;
   const FIREBASE_CONFIG = {
     apiKey: 'YSMAV6M16jqRlls6Rg2JPNsG4Af3xPYV2jurewMc',
-    databaseURL: (window.FIREBASE_DATABASE_URL || localStorage.getItem('clash3d-firebase-db-url') || '').trim(),
+    databaseURL: (window.FIREBASE_DATABASE_URL || '').trim(),
   };
 
   const seedMessages = [
@@ -263,15 +263,6 @@
           margin-top: 4px;
         }
 
-        .community-search input,
-        .firebase-config input,
-        .firebase-config button {
-          border: none;
-          border-radius: 10px;
-          padding: 10px 12px;
-          font-size: 0.95rem;
-        }
-
         .community-search input {
           width: 100%;
           border: 1px solid rgba(255, 255, 255, 0.14);
@@ -284,43 +275,6 @@
 
         .community-search input::placeholder {
           color: #94a3b8;
-        }
-
-        .firebase-config {
-          display: grid;
-          gap: 8px;
-          padding: 12px 14px;
-          border-radius: 12px;
-          background: rgba(255, 255, 255, 0.05);
-          border: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .firebase-config .community-actions {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-        }
-
-        .firebase-config input {
-          flex: 1 1 220px;
-          background: rgba(255, 255, 255, 0.08);
-          color: #f8fafc;
-          border: 1px solid rgba(255, 255, 255, 0.14);
-        }
-
-        .firebase-config button {
-          background: #38bdf8;
-          color: white;
-          cursor: pointer;
-          font-weight: 700;
-        }
-
-        .firebase-config button:hover {
-          background: #0ea5e9;
-        }
-
-        .firebase-config .status {
-          margin-top: 2px;
         }
 
         .community-actions {
@@ -444,17 +398,8 @@
             <input id="file-input" type="file" class="community-file" accept="image/*,.txt,.json">
             <button type="submit">Send message</button>
           </div>
-          <div class="status" id="status-text">Small files are stored locally in this browser for quick sharing.</div>
+          <div class="status" id="status-text">Messages sync to Firebase when configured.</div>
         </form>
-
-        <div class="firebase-config">
-          <label class="message-subthread-title" for="firebase-url-input">Firebase Realtime Database URL</label>
-          <div class="community-actions">
-            <input id="firebase-url-input" type="text" placeholder="https://your-project-default-rtdb.firebaseio.com" />
-            <button type="button" id="firebase-connect-btn">Connect</button>
-          </div>
-          <div class="status" id="firebase-status">Using local storage until a database URL is connected.</div>
-        </div>
 
         <div class="community-search">
           <input id="post-search-input" type="search" placeholder="Search posts by username or keyword" aria-label="Search community posts">
@@ -606,55 +551,22 @@
     const messagesContainer = document.getElementById('community-messages');
     const statusText = document.getElementById('status-text');
     const searchInput = document.getElementById('post-search-input');
-    const firebaseUrlInput = document.getElementById('firebase-url-input');
-    const firebaseConnectButton = document.getElementById('firebase-connect-btn');
-    const firebaseStatus = document.getElementById('firebase-status');
 
     const profileName = await CommunityAPI.getProfile();
     usernameInput.value = profileName;
 
-    if (FIREBASE_CONFIG.databaseURL) {
-      firebaseUrlInput.value = FIREBASE_CONFIG.databaseURL;
-    }
-
     let allMessages = await CommunityAPI.getMessages();
+
+    if (FIREBASE_CONFIG.databaseURL) {
+      statusText.textContent = 'Connected to Firebase. New posts will sync to the database.';
+    } else {
+      statusText.textContent = 'Firebase is not configured. Run npm run config after setting .env.';
+    }
 
     const renderVisibleMessages = () => {
       const visibleMessages = filterMessages(allMessages, searchInput.value);
       renderMessages(visibleMessages, messagesContainer);
     };
-
-    const connectFirebase = async () => {
-      const url = firebaseUrlInput.value.trim().replace(/\/$/, '');
-      if (!url) {
-        firebaseStatus.textContent = 'Add your Firebase Realtime Database URL to connect.';
-        return;
-      }
-
-      if (!url.includes('firebaseio.com')) {
-        firebaseStatus.textContent = 'That does not look like a Firebase Realtime Database URL.';
-        return;
-      }
-
-      window.FIREBASE_DATABASE_URL = url;
-      FIREBASE_CONFIG.databaseURL = url;
-      localStorage.setItem('clash3d-firebase-db-url', url);
-      firebaseStatus.textContent = 'Connecting to Firebase…';
-
-      const refreshMessages = await CommunityAPI.getMessages();
-      allMessages = refreshMessages;
-      renderVisibleMessages();
-      statusText.textContent = 'Connected to Firebase. New posts will sync to the database.';
-      firebaseStatus.textContent = `Connected to ${url}`;
-    };
-
-    firebaseConnectButton.addEventListener('click', connectFirebase);
-    firebaseUrlInput.addEventListener('keydown', (event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        connectFirebase();
-      }
-    });
 
     searchInput.addEventListener('input', renderVisibleMessages);
     renderVisibleMessages();

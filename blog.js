@@ -1,7 +1,7 @@
 (() => {
   const STORAGE_KEY = 'clash3d-blog-posts';
   const FIREBASE_CONFIG = {
-    databaseURL: (window.FIREBASE_DATABASE_URL || localStorage.getItem('clash3d-firebase-db-url') || '').trim(),
+    databaseURL: (window.FIREBASE_DATABASE_URL || '').trim(),
   };
 
   function getSeedPosts() {
@@ -25,7 +25,8 @@
     return (Array.isArray(posts) ? posts : []).map((post, index) => normalizePost(post, index));
   }
 
-  function hasFirebaseUrl(databaseUrl = FIREBASE_CONFIG.databaseURL) {
+  function hasFirebaseUrl() {
+    const databaseUrl = FIREBASE_CONFIG.databaseURL;
     return Boolean(
       databaseUrl &&
         !databaseUrl.includes('YOUR-PROJECT-ID') &&
@@ -33,8 +34,8 @@
     );
   }
 
-  function getFirebasePostsUrl(databaseUrl = FIREBASE_CONFIG.databaseURL) {
-    return `${databaseUrl.replace(/\/$/, '')}/blog/posts.json`;
+  function getFirebasePostsUrl() {
+    return `${FIREBASE_CONFIG.databaseURL.replace(/\/$/, '')}/blog/posts.json`;
   }
 
   async function loadPostsFromFirebase() {
@@ -73,20 +74,6 @@
   }
 
   const BlogAPI = {
-    getDatabaseUrl() {
-      return FIREBASE_CONFIG.databaseURL;
-    },
-
-    setDatabaseUrl(url) {
-      const normalized = url.trim().replace(/\/$/, '');
-      window.FIREBASE_DATABASE_URL = normalized;
-      FIREBASE_CONFIG.databaseURL = normalized;
-      if (normalized) {
-        localStorage.setItem('clash3d-firebase-db-url', normalized);
-      }
-      return normalized;
-    },
-
     async getPosts() {
       try {
         const remotePosts = await loadPostsFromFirebase();
@@ -187,19 +174,16 @@
     const resultCount = document.getElementById('blog-result-count');
     const sortSelect = document.getElementById('blog-sort');
     const categoryFilters = document.getElementById('blog-category-filters');
-    const firebaseUrlInput = document.getElementById('blog-firebase-url-input');
-    const firebaseConnectButton = document.getElementById('blog-firebase-connect-btn');
-    const firebaseStatus = document.getElementById('blog-firebase-status');
 
     if (!grid || !sortSelect || !categoryFilters) return;
+
+    if (hasFirebaseUrl()) {
+      await BlogAPI.seedFirebaseIfEmpty();
+    }
 
     let posts = await BlogAPI.getPosts();
     let activeCategory = 'All';
     let activeSort = sortSelect.value || 'newest';
-
-    if (firebaseUrlInput && BlogAPI.getDatabaseUrl()) {
-      firebaseUrlInput.value = BlogAPI.getDatabaseUrl();
-    }
 
     function renderCategoryFilters() {
       const categories = getCategories(posts);
@@ -268,84 +252,14 @@
         .join('');
     }
 
-    async function refreshPosts() {
-      posts = await BlogAPI.getPosts();
-      updateHeroStats(posts);
-      renderCategoryFilters();
-      renderPosts();
-    }
-
-    async function connectFirebase() {
-      if (!firebaseUrlInput || !firebaseStatus) return;
-
-      const url = firebaseUrlInput.value.trim().replace(/\/$/, '');
-      if (!url) {
-        firebaseStatus.textContent = 'Add your Firebase Realtime Database URL to connect.';
-        return;
-      }
-
-      if (!url.includes('firebaseio.com')) {
-        firebaseStatus.textContent = 'That does not look like a Firebase Realtime Database URL.';
-        return;
-      }
-
-      BlogAPI.setDatabaseUrl(url);
-      firebaseStatus.textContent = 'Connecting to Firebase…';
-
-      const seedResult = await BlogAPI.seedFirebaseIfEmpty();
-      await refreshPosts();
-
-      if (seedResult.seeded) {
-        firebaseStatus.textContent = `Connected to ${url}. Seeded ${seedResult.count} sample posts.`;
-        return;
-      }
-
-      if (seedResult.reason === 'already-has-data') {
-        firebaseStatus.textContent = `Connected to ${url}. Loaded posts from Firebase.`;
-        return;
-      }
-
-      firebaseStatus.textContent = `Connected to ${url}.`;
-    }
-
     sortSelect.addEventListener('change', () => {
       activeSort = sortSelect.value;
       renderPosts();
     });
 
-    if (firebaseConnectButton) {
-      firebaseConnectButton.addEventListener('click', connectFirebase);
-    }
-
-    if (firebaseUrlInput) {
-      firebaseUrlInput.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') {
-          event.preventDefault();
-          connectFirebase();
-        }
-      });
-    }
-
     updateHeroStats(posts);
     renderCategoryFilters();
     renderPosts();
-
-    if (hasFirebaseUrl()) {
-      if (firebaseStatus) {
-        firebaseStatus.textContent = `Using saved Firebase URL: ${BlogAPI.getDatabaseUrl()}`;
-      }
-
-      const seedResult = await BlogAPI.seedFirebaseIfEmpty();
-      await refreshPosts();
-
-      if (firebaseStatus) {
-        if (seedResult.seeded) {
-          firebaseStatus.textContent = `Connected to ${BlogAPI.getDatabaseUrl()}. Seeded ${seedResult.count} sample posts.`;
-        } else {
-          firebaseStatus.textContent = `Connected to ${BlogAPI.getDatabaseUrl()}.`;
-        }
-      }
-    }
   }
 
   document.addEventListener('DOMContentLoaded', initBlogPage);

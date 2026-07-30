@@ -1,0 +1,7 @@
+{
+  "name": "clash3dhub",
+  "private": true,
+  "scripts": {
+    "config": "node scripts/generate-config.mjs"
+  }
+}

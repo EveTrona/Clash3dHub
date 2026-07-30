@@ -42,21 +42,6 @@
       </section>
 
       <section class="blog-toolbar panel" aria-label="Blog filters">
-        <div class="blog-firebase-config">
-          <p class="toolbar-label">Firebase database</p>
-          <div class="blog-firebase-actions">
-            <input
-              id="blog-firebase-url-input"
-              class="blog-firebase-input"
-              type="text"
-              placeholder="https://your-project-default-rtdb.firebaseio.com"
-            />
-            <button class="button" id="blog-firebase-connect-btn" type="button">Connect</button>
-          </div>
-          <p class="muted blog-firebase-status" id="blog-firebase-status">
-            Using local sample data until a database URL is connected.
-          </p>
-        </div>
         <div class="blog-toolbar-group">
           <p class="toolbar-label">Category</p>
           <div class="filter-chips" id="blog-category-filters"></div>
@@ -85,9 +70,7 @@
       </section>
     </main>
 
-    <script>
-      window.FIREBASE_DATABASE_URL = window.FIREBASE_DATABASE_URL || '';
-    </script>
+    <script src="config.js"></script>
     <script src="blog-data.js"></script>
     <script src="blog.js"></script>
     <script src="app.js"></script>

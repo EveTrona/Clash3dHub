@@ -242,35 +242,6 @@ body.demo-mode {
   gap: 18px;
 }
 
-.blog-firebase-config {
-  display: grid;
-  gap: 10px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--border);
-}
-
-.blog-firebase-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.blog-firebase-input {
-  flex: 1 1 260px;
-  min-width: 220px;
-  background: var(--panel-strong);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 10px 12px;
-  font: inherit;
-}
-
-.blog-firebase-status {
-  margin: 0;
-  font-size: 0.92rem;
-}
-
 .blog-toolbar-group {
   display: grid;
   gap: 10px;
