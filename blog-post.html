@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clash3D Blog</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="page blog-post-page">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">⚡</span>
+        <span>Clash3D Hub</span>
+      </a>
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="index.html">Overview</a>
+        <a href="dashboard.html">Community</a>
+        <a class="active" href="blog.html">Blog</a>
+      </nav>
+      <button class="menu-toggle" type="button" aria-label="Toggle navigation">☰</button>
+    </header>
+
+    <main class="blog-post-layout">
+      <nav class="blog-breadcrumb" aria-label="Breadcrumb">
+        <a href="blog.html">Blog</a>
+        <span aria-hidden="true">/</span>
+        <a id="blog-breadcrumb-category" href="blog.html">Article</a>
+      </nav>
+
+      <a class="blog-back-link" href="blog.html">← Back to all posts</a>
+
+      <article class="panel blog-post-article" id="blog-post-article" hidden></article>
+
+      <section class="blog-post-not-found panel" id="blog-post-not-found" hidden>
+        <h1>Post not found</h1>
+        <p class="muted">This article may have been removed or the link is incorrect.</p>
+        <a class="button" href="blog.html">Browse all posts</a>
+      </section>
+
+      <section class="blog-related">
+        <h2>Related posts</h2>
+        <div class="blog-grid" id="blog-related-grid"></div>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="blog-data.js"></script>
+    <script src="blog-api.js"></script>
+    <script src="blog-post.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

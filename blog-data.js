@@ -4,6 +4,12 @@ window.BLOG_POSTS = [
     title: 'Season 12 Ranked Is Live: What Changed on Day One',
     excerpt:
       'Crystal Reef modifiers, new MMR soft reset rules, and the three comps already dominating ladder queues after 24 hours.',
+    content: [
+      'Season 12 ranked is officially live, and Crystal Reef is the first map in rotation with active lane modifiers. Expect faster mid-lane skirmishes in minutes 2–5, then slower, vision-heavy play once outer towers start falling.',
+      'MMR received a soft reset: most players landed within one division of their Season 11 peak. High-tier queues saw longer search times on day one as the system redistributed players.',
+      'Early ladder trends: double-shield front lines with a fast mid rotate, lane-runner flex comps, and stall variants designed for 12-minute wins. Arc Striker remains popular despite Patch 4.2 tuning.',
+      'If you are climbing this week, prioritize map-specific scrims over generic deathmatch warmups. Crystal Reef rewards teams that communicate rotate timing clearly.',
+    ],
     category: 'Updates',
     author: 'Clash3D Team',
     date: '2026-03-28',
@@ -15,6 +21,13 @@ window.BLOG_POSTS = [
     title: 'Three-Lane Tempo: When to Push and When to Hold',
     excerpt:
       'Learn how top squads coordinate lane pressure, rotate defenders, and punish overcommits without losing map control.',
+    content: [
+      'Three-lane tempo is not about pushing everywhere at once. Strong teams create pressure in two lanes while holding information in the third, then collapse when the enemy overcommits.',
+      'Use a simple clock: apply side-lane pressure for 6–8 seconds, then evaluate mid. If mid is even, keep probing. If you are down a unit, rotate one defender before the enemy punishes the empty lane.',
+      'Captains should call one of three states: PUSH, HOLD, or TRADE. PUSH means commit resources to secure tower damage. HOLD means absorb without spending cooldowns. TRADE means give a lane to win another.',
+      'The most common ranked mistake is ego-defending a lost lane. If your tower is below 25% and reinforcements are more than 10 seconds away, trade for cross-map pressure instead.',
+      'Practice this with your squad: run five scrims where the only goal is correct TRADE calls, not winning the round. Tempo discipline wins more games than mechanical outplays.',
+    ],
     category: 'Strategy',
     author: 'NovaStrike',
     date: '2026-03-26',
@@ -48,6 +61,13 @@ window.BLOG_POSTS = [
     title: 'Crystal Reef Map Guide: Lane Priorities and Vision Spots',
     excerpt:
       'The new ranked map rewards patient mid control. We break down early rotations, choke points, and common throw patterns.',
+    content: [
+      'Crystal Reef opens with a wide mid lane and narrow side corridors. Early vision on the coral choke points is essential — teams that blind-push mid often walk into pre-rotated defenders.',
+      'Minute 0–3: contest mid with light units only. Your goal is information, not tower damage. Send one scout to each side corridor by minute 2.',
+      'Minute 3–7: first real rotate window. If enemy stacks left, collapse mid with two units while your off-laner applies opposite pressure. This is where most ranked games are decided.',
+      'Common throw: winning mid fight but chasing too deep into side lane, leaving your own tower exposed to a lane runner. Set a max chase timer of 5 seconds.',
+      'Vision spots worth controlling: the upper coral ridge (sees mid rotate), the lower shard pocket (sees left push), and the reef gate (sees right flank).',
+    ],
     category: 'Guides',
     author: 'IronWall',
     date: '2026-03-20',
