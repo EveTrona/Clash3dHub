@@ -77,6 +77,21 @@
     return (Array.isArray(messages) ? messages : []).map((message, index) => normalizeMessage(message, index));
   }
 
+  const REACTION_OPTIONS = ['👍', '🔥', '👏', '❤️'];
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function createId(prefix) {
+    return crypto.randomUUID ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+  }
+
   async function loadMessagesFromFirebase() {
     const databaseUrl = FIREBASE_CONFIG.databaseURL;
     if (!databaseUrl || databaseUrl.includes('YOUR-PROJECT-ID') || databaseUrl.includes('your-project-id')) {
@@ -181,6 +196,62 @@
 
       await this.saveMessages(seeded);
       return { seeded: true, count: seeded.length };
+    },
+
+    async addReply(messageId, reply) {
+      const current = await this.getMessages();
+      const updated = current.map((message) => {
+        if (message.id !== messageId) return message;
+        return {
+          ...message,
+          replies: [...(message.replies || []), normalizeReply(reply, message.timestamp)],
+        };
+      });
+
+      return this.saveMessages(updated);
+    },
+
+    async toggleReaction(messageId, emojiLabel, username) {
+      const current = await this.getMessages();
+      const updated = current.map((message) => {
+        if (message.id !== messageId) return message;
+
+        const emojis = [...(message.emojis || [])];
+        const index = emojis.findIndex((emoji) => emoji.label === emojiLabel);
+
+        if (index >= 0) {
+          const entry = {
+            ...emojis[index],
+            users: [...(emojis[index].users || [])],
+          };
+          const userIndex = entry.users.indexOf(username);
+
+          if (userIndex >= 0) {
+            entry.users.splice(userIndex, 1);
+            entry.count = Math.max(0, entry.count - 1);
+          } else {
+            entry.users.push(username);
+            entry.count = entry.count + 1;
+          }
+
+          if (entry.count <= 0 || entry.users.length === 0) {
+            emojis.splice(index, 1);
+          } else {
+            emojis[index] = entry;
+          }
+        } else {
+          emojis.push({
+            id: createId('emoji'),
+            label: emojiLabel,
+            count: 1,
+            users: [username],
+          });
+        }
+
+        return { ...message, emojis };
+      });
+
+      return this.saveMessages(updated);
     },
   };
 
@@ -357,6 +428,82 @@
           background: rgba(34, 197, 94, 0.18);
           color: #bbf7d0;
           font-size: 0.86rem;
+          border: 1px solid transparent;
+          cursor: pointer;
+        }
+
+        .emoji-pill.active {
+          background: rgba(56, 189, 248, 0.24);
+          border-color: rgba(56, 189, 248, 0.55);
+          color: #e0f2fe;
+        }
+
+        .message-toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 8px;
+          align-items: center;
+          margin-top: 4px;
+        }
+
+        .message-toolbar button {
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          background: rgba(255, 255, 255, 0.06);
+          color: #e2e8f0;
+          border-radius: 999px;
+          padding: 6px 12px;
+          font-size: 0.82rem;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .message-toolbar button:hover {
+          background: rgba(255, 255, 255, 0.12);
+        }
+
+        .reaction-picker {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+        }
+
+        .reaction-picker button {
+          min-width: 36px;
+          padding: 6px 8px;
+          font-size: 1rem;
+        }
+
+        .reply-form {
+          display: grid;
+          gap: 8px;
+          padding: 10px;
+          border-radius: 10px;
+          background: rgba(15, 23, 42, 0.5);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .reply-form input {
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 10px;
+          padding: 10px 12px;
+          background: rgba(255, 255, 255, 0.08);
+          color: #f8fafc;
+          font-size: 0.92rem;
+        }
+
+        .reply-form button {
+          justify-self: start;
+          background: #38bdf8;
+          color: white;
+          border: none;
+          border-radius: 10px;
+          padding: 8px 12px;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .reply-form button:hover {
+          background: #0ea5e9;
         }
 
         .attachment {
@@ -407,7 +554,8 @@
     return root;
   }
 
-  function renderMessages(messages, container) {
+  function renderMessages(messages, container, options = {}) {
+    const { openReplyId = null, currentUsername = 'Guest' } = options;
     if (!container) return;
     container.innerHTML = '';
 
@@ -418,25 +566,22 @@
 
     const fragment = document.createDocumentFragment();
     messages.slice().reverse().forEach((message) => {
-      const card = document.createElement('div');
+      const card = document.createElement('article');
       card.className = 'message-card';
-      const time = new Date(message.timestamp).toLocaleString();
-      card.innerHTML = `
-        <div class="message-meta">
-          <strong>${message.username}</strong>
-          <span>${time}</span>
-        </div>
-        <div>${message.text}</div>
-      `;
+      card.dataset.messageId = message.id;
 
-      const activity = document.createElement('div');
-      activity.className = 'message-activity';
-      activity.innerHTML = `
-        <span>${(message.replies || []).length} replies</span>
-        <span>${(message.comments || []).length} comments</span>
-        <span>${(message.emojis || []).length} emoji reactions</span>
+      const time = new Date(message.timestamp).toLocaleString();
+      const meta = document.createElement('div');
+      meta.className = 'message-meta';
+      meta.innerHTML = `
+        <strong>${escapeHtml(message.username)}</strong>
+        <span>${escapeHtml(time)}</span>
       `;
-      card.appendChild(activity);
+      card.appendChild(meta);
+
+      const body = document.createElement('div');
+      body.textContent = message.text;
+      card.appendChild(body);
 
       if (message.attachment) {
         const attachment = document.createElement('div');
@@ -456,6 +601,42 @@
         card.appendChild(attachment);
       }
 
+      const toolbar = document.createElement('div');
+      toolbar.className = 'message-toolbar';
+      toolbar.innerHTML = `
+        <button type="button" data-action="reply-toggle">
+          ${openReplyId === message.id ? 'Cancel reply' : 'Reply'}
+        </button>
+        <div class="reaction-picker" aria-label="React to post">
+          ${REACTION_OPTIONS.map(
+            (emoji) => `
+              <button
+                type="button"
+                data-action="react"
+                data-emoji="${emoji}"
+                aria-label="React with ${emoji}"
+              >${emoji}</button>
+            `
+          ).join('')}
+        </div>
+      `;
+      card.appendChild(toolbar);
+
+      const replyForm = document.createElement('form');
+      replyForm.className = 'reply-form';
+      replyForm.hidden = openReplyId !== message.id;
+      replyForm.innerHTML = `
+        <input
+          class="reply-input"
+          type="text"
+          maxlength="280"
+          placeholder="Write a reply..."
+          required
+        />
+        <button type="submit">Post reply</button>
+      `;
+      card.appendChild(replyForm);
+
       if ((message.replies || []).length) {
         const replies = document.createElement('div');
         replies.className = 'message-subthread';
@@ -463,7 +644,8 @@
         (message.replies || []).forEach((reply) => {
           const item = document.createElement('div');
           item.className = 'message-subthread-item';
-          item.textContent = `${reply.username}: ${reply.text}`;
+          const replyTime = new Date(reply.timestamp).toLocaleString();
+          item.textContent = `${reply.username}: ${reply.text} (${replyTime})`;
           replies.appendChild(item);
         });
         card.appendChild(replies);
@@ -486,13 +668,25 @@
         const reactions = document.createElement('div');
         reactions.className = 'message-emojis';
         (message.emojis || []).forEach((emoji) => {
-          const pill = document.createElement('span');
-          pill.className = 'emoji-pill';
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = `emoji-pill${(emoji.users || []).includes(currentUsername) ? ' active' : ''}`;
+          pill.dataset.action = 'react';
+          pill.dataset.emoji = emoji.label;
           pill.textContent = `${emoji.label} ${emoji.count}`;
           reactions.appendChild(pill);
         });
         card.appendChild(reactions);
       }
+
+      const activity = document.createElement('div');
+      activity.className = 'message-activity';
+      activity.innerHTML = `
+        <span>${(message.replies || []).length} replies</span>
+        <span>${(message.comments || []).length} comments</span>
+        <span>${(message.emojis || []).reduce((sum, emoji) => sum + (emoji.count || 0), 0)} reactions</span>
+      `;
+      card.appendChild(activity);
 
       fragment.appendChild(card);
     });
@@ -558,11 +752,76 @@
     }
 
     let allMessages = await CommunityAPI.getMessages();
+    let openReplyId = null;
+
+    const getCurrentUsername = () => usernameInput.value.trim() || 'Guest';
 
     const renderVisibleMessages = () => {
       const visibleMessages = filterMessages(allMessages, searchInput.value);
-      renderMessages(visibleMessages, messagesContainer);
+      renderMessages(visibleMessages, messagesContainer, {
+        openReplyId,
+        currentUsername: getCurrentUsername(),
+      });
     };
+
+    messagesContainer.addEventListener('click', async (event) => {
+      const actionEl = event.target.closest('[data-action]');
+      if (!actionEl) return;
+
+      const card = actionEl.closest('[data-message-id]');
+      if (!card) return;
+
+      const messageId = card.dataset.messageId;
+      const username = getCurrentUsername();
+      await CommunityAPI.saveProfile(username);
+
+      if (actionEl.dataset.action === 'reply-toggle') {
+        openReplyId = openReplyId === messageId ? null : messageId;
+        renderVisibleMessages();
+
+        if (openReplyId === messageId) {
+          card.querySelector('.reply-input')?.focus();
+        }
+        return;
+      }
+
+      if (actionEl.dataset.action === 'react') {
+        const emoji = actionEl.dataset.emoji;
+        if (!emoji) return;
+
+        allMessages = await CommunityAPI.toggleReaction(messageId, emoji, username);
+        renderVisibleMessages();
+      }
+    });
+
+    messagesContainer.addEventListener('submit', async (event) => {
+      const form = event.target.closest('.reply-form');
+      if (!form) return;
+
+      event.preventDefault();
+
+      const card = form.closest('[data-message-id]');
+      if (!card) return;
+
+      const messageId = card.dataset.messageId;
+      const username = getCurrentUsername();
+      const input = form.querySelector('.reply-input');
+      const text = input?.value.trim();
+
+      if (!text) return;
+
+      await CommunityAPI.saveProfile(username);
+      allMessages = await CommunityAPI.addReply(messageId, {
+        id: createId('reply'),
+        username,
+        text,
+        timestamp: new Date().toISOString(),
+      });
+
+      openReplyId = null;
+      renderVisibleMessages();
+      statusText.textContent = 'Reply posted.';
+    });
 
     searchInput.addEventListener('input', renderVisibleMessages);
     renderVisibleMessages();
@@ -602,7 +861,7 @@
       }
 
       const newMessage = {
-        id: crypto.randomUUID ? crypto.randomUUID() : `msg-${Date.now()}`,
+        id: createId('msg'),
         username,
         text,
         timestamp: new Date().toISOString(),
