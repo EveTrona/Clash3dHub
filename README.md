@@ -35,10 +35,11 @@ This creates `config.js`, which is loaded by the HTML pages. Do not commit `.env
 ## Pages
 
 - `index.html` — overview
-- `dashboard.html` — community feed
+- `dashboard.html` — community feed and match screenshot gallery
 - `blog.html` — blog list with sort and category filters
 
 ## Firebase paths
 
 - Community messages: `/community/messages.json`
+- Match screenshots: `/community/screenshots.json`
 - Blog posts: `/blog/posts.json`
