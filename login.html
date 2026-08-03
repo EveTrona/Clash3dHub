@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clash3D Login</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="page login-page">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">⚡</span>
+        <span>Clash3D Hub</span>
+      </a>
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="index.html">Overview</a>
+        <a href="dashboard.html">Community</a>
+        <a href="blog.html">Blog</a>
+      </nav>
+      <div class="auth-slot" data-auth-slot></div>
+      <button class="menu-toggle" type="button" aria-label="Toggle navigation">☰</button>
+    </header>
+
+    <main class="login-layout">
+      <section class="panel login-card">
+        <p class="eyebrow">Account</p>
+        <h1>Log in or create an account</h1>
+        <p class="muted">Username + password, stored in Firebase. Validation happens in the browser.</p>
+
+        <div class="auth-tabs" role="tablist">
+          <button class="auth-tab active" type="button" data-mode="login">Log in</button>
+          <button class="auth-tab" type="button" data-mode="register">Register</button>
+        </div>
+
+        <form id="auth-form" class="auth-form" novalidate>
+          <label>
+            Username
+            <input
+              id="auth-username"
+              name="username"
+              type="text"
+              autocomplete="username"
+              maxlength="24"
+              required
+              placeholder="e.g. NovaStrike"
+            />
+          </label>
+          <label>
+            Password
+            <input
+              id="auth-password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              minlength="6"
+              maxlength="72"
+              required
+              placeholder="At least 6 characters"
+            />
+          </label>
+          <label id="confirm-field" class="is-hidden">
+            Confirm password
+            <input
+              id="auth-confirm"
+              name="confirm"
+              type="password"
+              autocomplete="new-password"
+              minlength="6"
+              maxlength="72"
+              placeholder="Repeat password"
+            />
+          </label>
+          <button class="button" type="submit" id="auth-submit">Log in</button>
+          <p class="status" id="auth-status" role="status"></p>
+        </form>
+      </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="auth.js"></script>
+    <script src="app.js"></script>
+    <script>
+      (() => {
+        const Auth = window.Clash3DAuth;
+        if (!Auth) return;
+
+        if (Auth.isLoggedIn()) {
+          window.location.href = 'dashboard.html';
+          return;
+        }
+
+        const form = document.getElementById('auth-form');
+        const usernameInput = document.getElementById('auth-username');
+        const passwordInput = document.getElementById('auth-password');
+        const confirmInput = document.getElementById('auth-confirm');
+        const confirmField = document.getElementById('confirm-field');
+        const submitBtn = document.getElementById('auth-submit');
+        const statusEl = document.getElementById('auth-status');
+        const tabs = document.querySelectorAll('.auth-tab');
+        let mode = 'login';
+
+        const setMode = (next) => {
+          mode = next;
+          tabs.forEach((tab) => {
+            tab.classList.toggle('active', tab.dataset.mode === mode);
+          });
+          confirmField.classList.toggle('is-hidden', mode !== 'register');
+          confirmInput.required = mode === 'register';
+          passwordInput.autocomplete = mode === 'register' ? 'new-password' : 'current-password';
+          submitBtn.textContent = mode === 'register' ? 'Create account' : 'Log in';
+          statusEl.textContent = '';
+        };
+
+        tabs.forEach((tab) => {
+          tab.addEventListener('click', () => setMode(tab.dataset.mode));
+        });
+
+        form.addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const username = usernameInput.value.trim();
+          const password = passwordInput.value;
+          const confirm = confirmInput.value;
+
+          const localError = Auth.validateCredentials(
+            username,
+            password,
+            mode === 'register' ? confirm : undefined
+          );
+          if (localError) {
+            statusEl.textContent = localError;
+            return;
+          }
+
+          submitBtn.disabled = true;
+          statusEl.textContent = mode === 'register' ? 'Creating account...' : 'Signing in...';
+
+          try {
+            if (mode === 'register') {
+              await Auth.register(username, password);
+            } else {
+              await Auth.login(username, password);
+            }
+            window.location.href = 'dashboard.html';
+          } catch (error) {
+            statusEl.textContent = error.message || 'Something went wrong.';
+            submitBtn.disabled = false;
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>

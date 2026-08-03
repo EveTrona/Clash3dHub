@@ -525,6 +525,21 @@
           font-size: 0.9rem;
           color: #fbbf24;
         }
+
+        .auth-hint {
+          margin: 0;
+          font-size: 0.85rem;
+          color: #94a3b8;
+        }
+
+        .auth-hint a {
+          color: #38bdf8;
+        }
+
+        #username-input[readonly] {
+          opacity: 0.85;
+          cursor: default;
+        }
       </style>
 
       <div class="community-panel">
@@ -535,6 +550,10 @@
 
         <form class="community-form" id="community-form">
           <input id="username-input" type="text" placeholder="Your gamer tag" maxlength="24" required>
+          <p class="auth-hint" id="auth-hint" hidden>
+            Posting as your account.
+            <a href="login.html">Switch account</a>
+          </p>
           <textarea id="message-input" placeholder="Write a message to the community..." maxlength="280" required></textarea>
           <div class="community-actions">
             <input id="file-input" type="file" class="community-file" accept="image/*,.txt,.json">
@@ -742,7 +761,15 @@
     const searchInput = document.getElementById('post-search-input');
 
     const profileName = await CommunityAPI.getProfile();
-    usernameInput.value = profileName;
+    const loggedInUser = window.Clash3DAuth?.getUsername?.() || '';
+    usernameInput.value = loggedInUser || profileName;
+
+    if (loggedInUser) {
+      usernameInput.readOnly = true;
+      usernameInput.title = 'Signed in as this account';
+      const hint = document.getElementById('auth-hint');
+      if (hint) hint.hidden = false;
+    }
 
     if (FIREBASE_CONFIG.databaseURL) {
       statusText.textContent = 'Connected to Firebase. New posts will sync to the database.';
@@ -754,7 +781,14 @@
     let allMessages = await CommunityAPI.getMessages();
     let openReplyId = null;
 
-    const getCurrentUsername = () => usernameInput.value.trim() || 'Guest';
+    const getCurrentUsername = () =>
+      window.Clash3DAuth?.getUsername?.() || usernameInput.value.trim() || 'Guest';
+
+    const requireLoginForAction = () => {
+      if (window.Clash3DAuth?.isLoggedIn?.()) return true;
+      statusText.textContent = 'Please log in before posting or reacting.';
+      return false;
+    };
 
     const renderVisibleMessages = () => {
       const visibleMessages = filterMessages(allMessages, searchInput.value);
@@ -772,6 +806,8 @@
       if (!card) return;
 
       const messageId = card.dataset.messageId;
+      if (actionEl.dataset.action === 'react' && !requireLoginForAction()) return;
+
       const username = getCurrentUsername();
       await CommunityAPI.saveProfile(username);
 
@@ -799,6 +835,7 @@
       if (!form) return;
 
       event.preventDefault();
+      if (!requireLoginForAction()) return;
 
       const card = form.closest('[data-message-id]');
       if (!card) return;
@@ -828,7 +865,9 @@
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const username = usernameInput.value.trim() || 'Guest';
+      if (!requireLoginForAction()) return;
+
+      const username = getCurrentUsername();
       const text = messageInput.value.trim();
 
       if (!text) {
@@ -875,6 +914,7 @@
       allMessages = updatedMessages;
       renderVisibleMessages();
       form.reset();
+      usernameInput.value = getCurrentUsername();
       statusText.textContent = 'Message posted to the community.';
     });
   }
