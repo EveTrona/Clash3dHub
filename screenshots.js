@@ -24,12 +24,14 @@
       typeof entry?.fileName === 'string' && entry.fileName.trim()
         ? entry.fileName.trim()
         : `${id}.jpg`;
+    const author =
+      typeof entry?.author === 'string' && entry.author.trim() ? entry.author.trim() : 'Unknown';
     const source =
       typeof entry?.source === 'string' && entry.source.trim() ? entry.source.trim() : 'game';
     const createdAt = Number(entry?.createdAt) || Date.now();
     const score = Number.isFinite(Number(entry?.score)) ? Number(entry.score) : 0;
 
-    return { id, imageUrl, fileName, source, createdAt, score };
+    return { id, imageUrl, fileName, author, source, createdAt, score };
   }
 
   function normalizeScreenshots(payload) {
@@ -107,6 +109,20 @@
 
     root.classList.add('screenshots-root');
     root.innerHTML = `
+      <div class="unity-link-panel panel" data-unity-link hidden>
+        <div>
+          <p class="eyebrow">Unity link</p>
+          <h4 class="unity-link-title">Connect your game account</h4>
+          <p class="muted unity-link-copy">
+            Enter this code in Unity so screenshots upload with your web login as the author.
+          </p>
+        </div>
+        <div class="unity-link-code-wrap">
+          <code class="unity-link-code" data-unity-link-code>------</code>
+          <button class="button button-secondary" type="button" data-unity-link-copy>Copy code</button>
+        </div>
+        <p class="muted unity-link-user">Logged in as <strong data-unity-link-user></strong></p>
+      </div>
       <div class="screenshots-toolbar">
         <div class="screenshots-toolbar-meta">
           <p class="eyebrow">Live from Unity</p>
@@ -141,6 +157,40 @@
     const lightbox = root.querySelector('[data-screenshots-lightbox]');
     const lightboxImage = root.querySelector('[data-lightbox-image]');
     const lightboxCaption = root.querySelector('[data-lightbox-caption]');
+    const unityLinkPanel = root.querySelector('[data-unity-link]');
+    const unityLinkCode = root.querySelector('[data-unity-link-code]');
+    const unityLinkUser = root.querySelector('[data-unity-link-user]');
+    const unityLinkCopyBtn = root.querySelector('[data-unity-link-copy]');
+
+    function renderUnityLinkPanel() {
+      const auth = window.Clash3DAuth;
+      if (!unityLinkPanel || !auth?.isLoggedIn?.()) {
+        if (unityLinkPanel) unityLinkPanel.hidden = true;
+        return;
+      }
+
+      const username = auth.getUsername();
+      const linkCode = auth.getPlayerLinkCode();
+      unityLinkPanel.hidden = false;
+      if (unityLinkCode) unityLinkCode.textContent = linkCode || '------';
+      if (unityLinkUser) unityLinkUser.textContent = username;
+    }
+
+    if (unityLinkCopyBtn && unityLinkCode) {
+      unityLinkCopyBtn.addEventListener('click', async () => {
+        const code = unityLinkCode.textContent?.trim();
+        if (!code || code === '------') return;
+        try {
+          await navigator.clipboard.writeText(code);
+          unityLinkCopyBtn.textContent = 'Copied';
+          setTimeout(() => {
+            unityLinkCopyBtn.textContent = 'Copy code';
+          }, 1500);
+        } catch {
+          unityLinkCopyBtn.textContent = 'Copy failed';
+        }
+      });
+    }
 
     function closeLightbox() {
       lightbox.hidden = true;
@@ -153,7 +203,7 @@
       lightboxImage.alt = shot.fileName;
       lightboxCaption.innerHTML = `
         <strong>Score ${escapeHtml(shot.score)}</strong>
-        <span>${escapeHtml(shot.fileName)}</span>
+        <span>${escapeHtml(shot.author)} · ${escapeHtml(shot.fileName)}</span>
         <span>${escapeHtml(shot.source)} · ${escapeHtml(formatRelativeTime(shot.createdAt))}</span>
       `;
       lightbox.hidden = false;
@@ -185,8 +235,8 @@
               <span class="screenshot-score">Score ${escapeHtml(shot.score)}</span>
             </button>
             <div class="screenshot-meta">
-              <strong>${escapeHtml(shot.fileName)}</strong>
-              <span>${escapeHtml(shot.source)} · ${escapeHtml(formatRelativeTime(shot.createdAt))}</span>
+              <strong>${escapeHtml(shot.author)}</strong>
+              <span>Score ${escapeHtml(shot.score)} · ${escapeHtml(formatRelativeTime(shot.createdAt))}</span>
             </div>
           </article>
         `
@@ -237,6 +287,9 @@
     });
 
     refresh();
+
+    renderUnityLinkPanel();
+    document.addEventListener('clash3d-auth-ready', renderUnityLinkPanel);
 
     return {
       refresh,

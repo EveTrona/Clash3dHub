@@ -612,6 +612,49 @@ body.demo-mode {
   gap: 18px;
 }
 
+.unity-link-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.unity-link-panel[hidden] {
+  display: none;
+}
+
+.unity-link-title {
+  margin: 0 0 6px;
+}
+
+.unity-link-copy {
+  margin: 0;
+  max-width: 520px;
+}
+
+.unity-link-code-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.unity-link-code {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(3, 10, 20, 0.7);
+  font-size: 1.2rem;
+  letter-spacing: 0.18em;
+  color: var(--accent-2);
+}
+
+.unity-link-user {
+  margin: 0;
+  width: 100%;
+}
+
 .screenshots-toolbar {
   display: flex;
   justify-content: space-between;
