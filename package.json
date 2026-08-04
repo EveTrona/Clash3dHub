@@ -2,8 +2,17 @@
   "name": "clash3dhub",
   "private": true,
   "scripts": {
+    "start": "node server/index.js",
+    "migrate": "node server/migrate.js",
     "config": "node scripts/generate-config.mjs",
     "seed": "node scripts/seed-firebase.mjs",
     "seed:force": "node scripts/seed-firebase.mjs --force"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "pg": "^8.13.3"
   }
 }

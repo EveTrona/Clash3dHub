@@ -32,22 +32,17 @@ function parseEnv(content) {
   return result;
 }
 
-if (!existsSync(envPath)) {
-  console.error('Missing .env file. Copy .env.example to .env and set FIREBASE_DATABASE_URL.');
-  process.exit(1);
+let apiBase = '';
+
+if (existsSync(envPath)) {
+  const env = parseEnv(readFileSync(envPath, 'utf8'));
+  apiBase = (env.API_BASE || '').trim();
 }
 
-const env = parseEnv(readFileSync(envPath, 'utf8'));
-const databaseUrl = (env.FIREBASE_DATABASE_URL || '').trim();
-
-if (!databaseUrl) {
-  console.error('FIREBASE_DATABASE_URL is missing in .env');
-  process.exit(1);
-}
-
-const output = `// Auto-generated from .env. Run: npm run config
-window.FIREBASE_DATABASE_URL = ${JSON.stringify(databaseUrl)};
+const output = `// Auto-generated. Run: npm run config
+// Empty API_BASE means same-origin (recommended when Node serves the site).
+window.API_BASE = ${JSON.stringify(apiBase)};
 `;
 
 writeFileSync(outPath, output, 'utf8');
-console.log('Generated config.js');
+console.log('Generated config.js with API_BASE =', JSON.stringify(apiBase));

@@ -1,61 +1,73 @@
 # Clash3dHub
 
-Static site for the Clash3D community hub, blog, and dashboard.
+Static site + Node API for the Clash3D community hub, blog, and dashboard.
+Data lives in **PostgreSQL** on the Azure VM (not Firebase).
 
-## Setup
+## Local / VM setup
 
-1. Copy the environment template:
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Configure the API database (`server/.env`):
+
+```bash
+cp server/.env.example server/.env
+# edit DATABASE_URL password if needed
+```
+
+3. Generate frontend config:
 
 ```bash
 cp .env.example .env
-```
-
-2. Set your Firebase Realtime Database URL in `.env`:
-
-```env
-FIREBASE_DATABASE_URL=https://your-project-default-rtdb.firebaseio.com
-```
-
-3. Generate the runtime config file:
-
-```bash
 npm run config
 ```
 
-4. Seed Firebase with demo blog posts and community messages:
+4. Create tables:
 
 ```bash
-npm run seed
+npm run migrate
 ```
 
-Use `npm run seed:force` to overwrite existing Firebase data.
+5. Start API + static site:
 
-This creates `config.js`, which is loaded by the HTML pages. Do not commit `.env` or `config.js`.
+```bash
+npm start
+```
+
+Open `http://localhost:3000`.
 
 ## Pages
 
 - `index.html` — overview
-- `dashboard.html` — community feed and match screenshot gallery
-- `blog.html` — blog list with sort and category filters
+- `dashboard.html` — community feed and screenshot gallery
+- `blog.html` — blog list
+- `login.html` — register / login
 
-## Firebase paths
+## API
 
-- Community messages: `/community/messages.json`
-- Match screenshots: `/community/screenshots.json`
-- Blog posts: `/blog/posts.json`
-- Accounts: `/accounts/{username}.json`
-- Unity player links: `/community/playerLinks/{code}.json`
+| Method | Path | Notes |
+|--------|------|--------|
+| POST | `/api/auth/register` | register |
+| POST | `/api/auth/login` | login |
+| GET | `/api/auth/me` | current user (Bearer token) |
+| GET/POST | `/api/messages` | community messages |
+| POST | `/api/messages/:id/replies` | reply |
+| POST | `/api/messages/:id/reactions` | react |
+| GET | `/api/blog/posts` | blog list |
+| GET/POST | `/api/screenshots` | screenshots (Unity posts here) |
+| GET/PUT | `/api/playerLinks/:code` | Unity link code |
 
 ## Unity screenshot author
 
-The web login and Unity run separately. The website cannot read Unity state directly, and Unity cannot read browser `localStorage`. They connect through Firebase:
-
 1. User logs in on the website.
-2. The site writes a 6-character link code to `/community/playerLinks/{code}` with the logged-in username.
-3. On `dashboard.html`, the screenshot section shows that link code when logged in.
-4. Unity reads the link code once, stores the username locally, and includes `author` when uploading screenshots.
+2. Site writes `/api/playerLinks/{code}` with the username.
+3. Dashboard shows the 6-character link code.
+4. Unity reads the code, stores `author`, and POSTs to `/api/screenshots`.
 
-Example Unity upload payload:
+Example Unity payload:
 
 ```json
 {
@@ -68,11 +80,17 @@ Example Unity upload payload:
 }
 ```
 
-Example Unity lookup:
+## Deploy on Azure VM (short)
 
-```csharp
-// GET {databaseUrl}/community/playerLinks/{linkCode}.json
-// -> { "username": "NovaStrike", "linkCode": "ABC123", "updatedAt": "..." }
+```bash
+# on VM
+cd /var/www/clash3dhub   # or your clone path
+npm install
+cp server/.env.example server/.env
+# set DATABASE_URL
+npm run migrate
+npm start
+# or: pm2 start server/index.js --name clash3dhub
 ```
 
-When uploading, write to `/community/screenshots/{shotId}.json` and include the `author` field from the linked username.
+Open firewall / NSG ports **80** (and later **443**). For production, put Nginx in front and proxy `/api` to port 3000.

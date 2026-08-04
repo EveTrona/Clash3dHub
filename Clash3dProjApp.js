@@ -3,10 +3,16 @@
   const PROFILE_KEY = 'clash3d-community-profile';
   const MAX_MESSAGES = 80;
   const MAX_FILE_SIZE = 250 * 1024;
-  const FIREBASE_CONFIG = {
-    apiKey: 'YSMAV6M16jqRlls6Rg2JPNsG4Af3xPYV2jurewMc',
-    databaseURL: (window.FIREBASE_DATABASE_URL || '').trim(),
-  };
+  function apiBase() {
+    return String(window.API_BASE || '').replace(/\/$/, '');
+  }
+
+  function authHeaders() {
+    const headers = { 'Content-Type': 'application/json' };
+    const token = window.Clash3DAuth?.getToken?.();
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return headers;
+  }
 
   const seedMessages = () =>
     Array.isArray(window.COMMUNITY_MESSAGES) && window.COMMUNITY_MESSAGES.length
@@ -92,65 +98,33 @@
     return crypto.randomUUID ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
   }
 
-  async function loadMessagesFromFirebase() {
-    const databaseUrl = FIREBASE_CONFIG.databaseURL;
-    if (!databaseUrl || databaseUrl.includes('YOUR-PROJECT-ID') || databaseUrl.includes('your-project-id')) {
-      return null;
-    }
-
+  async function loadMessagesFromApi() {
     try {
-      const response = await fetch(`${databaseUrl.replace(/\/$/, '')}/community/messages.json`);
-      if (!response.ok) throw new Error(`Firebase read failed: ${response.status}`);
-
+      const response = await fetch(`${apiBase()}/api/messages`);
+      if (!response.ok) throw new Error(`API read failed: ${response.status}`);
       const payload = await response.json();
-      if (!payload) return [];
-
-      return normalizeMessages(Array.isArray(payload) ? payload : Object.values(payload));
+      return normalizeMessages(Array.isArray(payload) ? payload : []);
     } catch (error) {
-      console.warn('Unable to load messages from Firebase:', error);
+      console.warn('Unable to load messages from API:', error);
       return null;
-    }
-  }
-
-  async function saveMessagesToFirebase(messages) {
-    const databaseUrl = FIREBASE_CONFIG.databaseURL;
-    if (!databaseUrl || databaseUrl.includes('YOUR-PROJECT-ID') || databaseUrl.includes('your-project-id')) {
-      return false;
-    }
-
-    try {
-      const response = await fetch(`${databaseUrl.replace(/\/$/, '')}/community/messages.json`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(messages),
-      });
-
-      if (!response.ok) throw new Error(`Firebase write failed: ${response.status}`);
-      return true;
-    } catch (error) {
-      console.warn('Unable to save messages to Firebase:', error);
-      return false;
     }
   }
 
   const CommunityAPI = {
     async getMessages() {
       try {
-        const remoteMessages = await loadMessagesFromFirebase();
+        const remoteMessages = await loadMessagesFromApi();
         if (remoteMessages !== null) {
-          if (remoteMessages.length) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteMessages));
-            return remoteMessages;
-          }
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteMessages));
+          return remoteMessages;
         }
 
         const stored = localStorage.getItem(STORAGE_KEY);
         if (!stored) return normalizeMessages(seedMessages());
         const parsed = JSON.parse(stored);
-        const normalized = normalizeMessages(
+        return normalizeMessages(
           Array.isArray(parsed) && parsed.length ? parsed : seedMessages()
         );
-        return normalized;
       } catch (error) {
         console.warn('Unable to read chat messages:', error);
         return normalizeMessages(seedMessages());
@@ -160,15 +134,26 @@
     async saveMessages(messages) {
       const trimmed = normalizeMessages(messages).slice(-MAX_MESSAGES);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
-      await saveMessagesToFirebase(trimmed);
       return trimmed;
     },
 
     async addMessage(message) {
-      const current = await this.getMessages();
-      const normalizedMessage = normalizeMessage(message, current.length);
-      const updated = [...current, normalizedMessage].slice(-MAX_MESSAGES);
-      await this.saveMessages(updated);
+      const response = await fetch(`${apiBase()}/api/messages`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          id: message.id,
+          text: message.text,
+          timestamp: message.timestamp,
+          attachment: message.attachment || null,
+        }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Failed to post (${response.status})`);
+      }
+      const updated = normalizeMessages(await response.json());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
       return updated;
     },
 
@@ -187,71 +172,44 @@
     },
 
     async seedFirebaseIfEmpty() {
-      const remoteMessages = await loadMessagesFromFirebase();
-      if (remoteMessages === null) return { seeded: false, reason: 'not-connected' };
-      if (remoteMessages.length) return { seeded: false, reason: 'already-has-data' };
-
-      const seeded = normalizeMessages(seedMessages());
-      if (!seeded.length) return { seeded: false, reason: 'no-seed-data' };
-
-      await this.saveMessages(seeded);
-      return { seeded: true, count: seeded.length };
+      return { seeded: false, reason: 'api-mode' };
     },
 
     async addReply(messageId, reply) {
-      const current = await this.getMessages();
-      const updated = current.map((message) => {
-        if (message.id !== messageId) return message;
-        return {
-          ...message,
-          replies: [...(message.replies || []), normalizeReply(reply, message.timestamp)],
-        };
+      const response = await fetch(`${apiBase()}/api/messages/${encodeURIComponent(messageId)}/replies`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          id: reply.id,
+          text: reply.text,
+          timestamp: reply.timestamp,
+        }),
       });
-
-      return this.saveMessages(updated);
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Failed to reply (${response.status})`);
+      }
+      const updated = normalizeMessages(await response.json());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      return updated;
     },
 
     async toggleReaction(messageId, emojiLabel, username) {
-      const current = await this.getMessages();
-      const updated = current.map((message) => {
-        if (message.id !== messageId) return message;
-
-        const emojis = [...(message.emojis || [])];
-        const index = emojis.findIndex((emoji) => emoji.label === emojiLabel);
-
-        if (index >= 0) {
-          const entry = {
-            ...emojis[index],
-            users: [...(emojis[index].users || [])],
-          };
-          const userIndex = entry.users.indexOf(username);
-
-          if (userIndex >= 0) {
-            entry.users.splice(userIndex, 1);
-            entry.count = Math.max(0, entry.count - 1);
-          } else {
-            entry.users.push(username);
-            entry.count = entry.count + 1;
-          }
-
-          if (entry.count <= 0 || entry.users.length === 0) {
-            emojis.splice(index, 1);
-          } else {
-            emojis[index] = entry;
-          }
-        } else {
-          emojis.push({
-            id: createId('emoji'),
-            label: emojiLabel,
-            count: 1,
-            users: [username],
-          });
+      const response = await fetch(
+        `${apiBase()}/api/messages/${encodeURIComponent(messageId)}/reactions`,
+        {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ emoji: emojiLabel, username }),
         }
-
-        return { ...message, emojis };
-      });
-
-      return this.saveMessages(updated);
+      );
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || `Failed to react (${response.status})`);
+      }
+      const updated = normalizeMessages(await response.json());
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      return updated;
     },
   };
 
@@ -559,7 +517,7 @@
             <input id="file-input" type="file" class="community-file" accept="image/*,.txt,.json">
             <button type="submit">Send message</button>
           </div>
-          <div class="status" id="status-text">Messages sync to Firebase when configured.</div>
+          <div class="status" id="status-text">Messages sync through the Clash3D API.</div>
         </form>
 
         <div class="community-search">
@@ -771,12 +729,8 @@
       if (hint) hint.hidden = false;
     }
 
-    if (FIREBASE_CONFIG.databaseURL) {
-      statusText.textContent = 'Connected to Firebase. New posts will sync to the database.';
-      await CommunityAPI.seedFirebaseIfEmpty();
-    } else {
-      statusText.textContent = 'Firebase is not configured. Run npm run config after setting .env.';
-    }
+    statusText.textContent = 'Connected to Clash3D API. New posts sync to PostgreSQL.';
+    await CommunityAPI.seedFirebaseIfEmpty();
 
     let allMessages = await CommunityAPI.getMessages();
     let openReplyId = null;
@@ -910,12 +864,16 @@
         emojis: [],
       };
 
-      const updatedMessages = await CommunityAPI.addMessage(newMessage);
-      allMessages = updatedMessages;
-      renderVisibleMessages();
-      form.reset();
-      usernameInput.value = getCurrentUsername();
-      statusText.textContent = 'Message posted to the community.';
+      try {
+        const updatedMessages = await CommunityAPI.addMessage(newMessage);
+        allMessages = updatedMessages;
+        renderVisibleMessages();
+        form.reset();
+        usernameInput.value = getCurrentUsername();
+        statusText.textContent = 'Message posted to the community.';
+      } catch (error) {
+        statusText.textContent = error.message || 'Could not post message.';
+      }
     });
   }
 

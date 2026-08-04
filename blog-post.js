@@ -17,10 +17,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     return;
   }
 
-  if (window.FIREBASE_DATABASE_URL) {
-    await BlogAPI.seedFirebaseIfEmpty();
-  }
-
   const post = await BlogAPI.getPostById(postId);
 
   if (!post) {

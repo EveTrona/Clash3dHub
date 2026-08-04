@@ -1,24 +1,36 @@
 (() => {
-  const SESSION_KEY = 'clash3d-auth-session';
+  const TOKEN_KEY = 'clash3d-auth-token';
+  const USER_KEY = 'clash3d-auth-user';
   const LINK_CODE_KEY = 'clash3d-player-link-code';
-  const ACCOUNTS_PATH = 'accounts';
-  const PLAYER_LINKS_PATH = 'community/playerLinks';
 
-  function getDatabaseUrl() {
-    return String(window.FIREBASE_DATABASE_URL || '').trim().replace(/\/$/, '');
+  function apiBase() {
+    return String(window.API_BASE || '').replace(/\/$/, '');
   }
 
-  function accountUrl(username) {
-    const base = getDatabaseUrl();
-    if (!base) return '';
-    const key = encodeURIComponent(String(username).trim().toLowerCase());
-    return `${base}/${ACCOUNTS_PATH}/${key}.json`;
+  function getToken() {
+    try {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    } catch {
+      return '';
+    }
   }
 
-  function playerLinkUrl(linkCode) {
-    const base = getDatabaseUrl();
-    if (!base || !linkCode) return '';
-    return `${base}/${PLAYER_LINKS_PATH}/${encodeURIComponent(linkCode)}.json`;
+  function getStoredUser() {
+    try {
+      return localStorage.getItem(USER_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
+  function setSession(token, username) {
+    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(USER_KEY, username);
+  }
+
+  function clearSession() {
+    localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
   }
 
   function createLinkCode() {
@@ -42,29 +54,6 @@
     }
   }
 
-  function readSession() {
-    try {
-      const raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!parsed?.username) return null;
-      return parsed;
-    } catch {
-      return null;
-    }
-  }
-
-  function writeSession(username) {
-    localStorage.setItem(
-      SESSION_KEY,
-      JSON.stringify({ username, loggedInAt: new Date().toISOString() })
-    );
-  }
-
-  function clearSession() {
-    localStorage.removeItem(SESSION_KEY);
-  }
-
   function validateCredentials(username, password, confirmPassword) {
     const trimmed = String(username || '').trim();
     if (!/^[a-zA-Z0-9_]{3,24}$/.test(trimmed)) {
@@ -79,151 +68,119 @@
     return null;
   }
 
-  async function hashPassword(password) {
-    const bytes = new TextEncoder().encode(password);
-    const digest = await crypto.subtle.digest('SHA-256', bytes);
-    return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
-  }
-
-  function firebaseRulesHint(status) {
-    if (status !== 401 && status !== 403) return '';
-    return ' Update Firebase Realtime Database rules to allow read/write on /accounts.';
-  }
-
-  async function fetchAccount(username) {
-    const url = accountUrl(username);
-    if (!url) throw new Error('Firebase is not configured. Run npm run config after setting .env.');
-
-    const response = await fetch(url);
-    if (response.status === 404) return null;
-    if (!response.ok) {
-      throw new Error(`Firebase denied access (${response.status}).${firebaseRulesHint(response.status)}`);
-    }
-    return response.json();
-  }
-
-  async function saveAccount(username, passwordHash) {
-    const url = accountUrl(username);
-    if (!url) throw new Error('Firebase is not configured. Run npm run config after setting .env.');
-
-    const payload = {
-      username,
-      passwordHash,
-      createdAt: new Date().toISOString(),
+  async function api(path, options = {}) {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...(options.headers || {}),
     };
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
 
-    const response = await fetch(url, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+    const response = await fetch(`${apiBase()}${path}`, {
+      ...options,
+      headers,
     });
 
-    if (!response.ok) {
-      throw new Error(`Firebase denied save (${response.status}).${firebaseRulesHint(response.status)}`);
+    let data = {};
+    try {
+      data = await response.json();
+    } catch {
+      data = {};
     }
-    return payload;
+
+    if (!response.ok) {
+      throw new Error(data.error || `Request failed (${response.status})`);
+    }
+    return data;
   }
 
   async function syncPlayerLink() {
-    const username = readSession()?.username;
-    if (!username) return null;
-
+    if (!getToken()) return null;
     const linkCode = getOrCreateLinkCode();
-    const url = playerLinkUrl(linkCode);
-    if (!url) return null;
-
-    const payload = {
-      username,
-      linkCode,
-      updatedAt: new Date().toISOString(),
-    };
-
-    const response = await fetch(url, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.ok) {
-      console.warn('Unable to sync Unity player link:', response.status);
+    try {
+      return await api(`/api/playerLinks/${encodeURIComponent(linkCode)}`, {
+        method: 'PUT',
+        body: '{}',
+      });
+    } catch (error) {
+      console.warn('Unable to sync Unity player link:', error);
       return null;
     }
-
-    return payload;
   }
 
   async function clearPlayerLink() {
     const linkCode = getOrCreateLinkCode();
-    const url = playerLinkUrl(linkCode);
-    if (!url) return;
-
     try {
-      await fetch(url, { method: 'DELETE' });
+      await api(`/api/playerLinks/${encodeURIComponent(linkCode)}`, {
+        method: 'DELETE',
+        body: '{}',
+      });
     } catch {
       // Ignore cleanup errors on logout.
     }
   }
 
   const AuthAPI = {
+    getToken,
     getUsername() {
-      return readSession()?.username || '';
+      return getStoredUser();
     },
-
     getPlayerLinkCode() {
-      if (!readSession()?.username) return '';
+      if (!getToken()) return '';
       return getOrCreateLinkCode();
     },
-
     isLoggedIn() {
-      return Boolean(readSession()?.username);
+      return Boolean(getToken() && getStoredUser());
     },
-
     validateCredentials,
     syncPlayerLink,
 
     async register(username, password) {
-      const trimmed = String(username).trim();
-      const existing = await fetchAccount(trimmed);
-      if (existing) throw new Error('Username already taken.');
-
-      const passwordHash = await hashPassword(password);
-      await saveAccount(trimmed, passwordHash);
-      writeSession(trimmed);
+      const data = await api('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+      });
+      setSession(data.token, data.username);
       await syncPlayerLink();
       document.dispatchEvent(new CustomEvent('clash3d-auth-ready'));
-      return { username: trimmed };
+      return data;
     },
 
     async login(username, password) {
-      const trimmed = String(username).trim();
-      const account = await fetchAccount(trimmed);
-      if (!account?.passwordHash) throw new Error('Invalid username or password.');
-
-      const passwordHash = await hashPassword(password);
-      if (passwordHash !== account.passwordHash) {
-        throw new Error('Invalid username or password.');
-      }
-
-      const displayName = account.username || trimmed;
-      writeSession(displayName);
+      const data = await api('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+      });
+      setSession(data.token, data.username);
       await syncPlayerLink();
       document.dispatchEvent(new CustomEvent('clash3d-auth-ready'));
-      return { username: displayName };
+      return data;
     },
 
     async logout() {
-      await clearPlayerLink();
+      try {
+        await clearPlayerLink();
+        await api('/api/auth/logout', { method: 'POST', body: '{}' });
+      } catch {
+        // Clear local session even if server is unreachable.
+      }
       clearSession();
     },
 
     async refresh() {
-      const session = readSession();
-      if (!session?.username) {
+      if (!getToken()) {
         clearSession();
         return null;
       }
-      await syncPlayerLink();
-      return { username: session.username };
+      try {
+        const data = await api('/api/auth/me');
+        setSession(getToken(), data.username);
+        await syncPlayerLink();
+        return data;
+      } catch {
+        clearSession();
+        return null;
+      }
     },
   };
 

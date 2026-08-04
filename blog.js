@@ -10,10 +10,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (!grid || !sortSelect || !categoryFilters) return;
 
-  if (window.FIREBASE_DATABASE_URL) {
-    await BlogAPI.seedFirebaseIfEmpty();
-  }
-
   let posts = await BlogAPI.getPosts();
   let activeCategory = 'All';
   let activeSort = sortSelect.value || 'newest';

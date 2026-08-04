@@ -1,19 +1,6 @@
 (() => {
-  const FIREBASE_CONFIG = {
-    databaseURL: (window.FIREBASE_DATABASE_URL || '').trim(),
-  };
-
-  function hasFirebaseUrl() {
-    const databaseUrl = FIREBASE_CONFIG.databaseURL;
-    return Boolean(
-      databaseUrl &&
-        !databaseUrl.includes('YOUR-PROJECT-ID') &&
-        !databaseUrl.includes('your-project-id')
-    );
-  }
-
-  function getScreenshotsUrl() {
-    return `${FIREBASE_CONFIG.databaseURL.replace(/\/$/, '')}/community/screenshots.json`;
+  function apiBase() {
+    return String(window.API_BASE || '').replace(/\/$/, '');
   }
 
   function normalizeScreenshot(entry, key, index = 0) {
@@ -47,17 +34,14 @@
       .filter((shot) => shot.imageUrl);
   }
 
-  async function loadScreenshotsFromFirebase() {
-    if (!hasFirebaseUrl()) return null;
-
+  async function loadScreenshotsFromApi() {
     try {
-      const response = await fetch(getScreenshotsUrl());
-      if (!response.ok) throw new Error(`Firebase read failed: ${response.status}`);
-
+      const response = await fetch(`${apiBase()}/api/screenshots`);
+      if (!response.ok) throw new Error(`API read failed: ${response.status}`);
       const payload = await response.json();
       return normalizeScreenshots(payload);
     } catch (error) {
-      console.warn('Unable to load screenshots from Firebase:', error);
+      console.warn('Unable to load screenshots from API:', error);
       return null;
     }
   }
@@ -220,7 +204,7 @@
         gridEl.innerHTML = `
           <div class="screenshots-empty panel">
             <h3>Waiting for the next highlight</h3>
-            <p class="muted">Unity uploads land in <code>/community/screenshots</code> automatically.</p>
+            <p class="muted">API uploads land in PostgreSQL and show up here automatically.</p>
           </div>
         `;
         return;
@@ -256,10 +240,10 @@
       refreshEl.disabled = true;
       statusEl.textContent = 'Loading captures…';
 
-      const remote = await loadScreenshotsFromFirebase();
+      const remote = await loadScreenshotsFromApi();
       shots = remote === null ? [] : remote;
       if (remote === null) {
-        statusEl.textContent = 'Could not reach Firebase. Check config.js and try again.';
+        statusEl.textContent = 'Could not reach API. Start the server and try again.';
       }
 
       loading = false;
@@ -307,7 +291,7 @@
     });
 
     window.Clash3DScreenshots = {
-      loadScreenshotsFromFirebase,
+      loadScreenshotsFromApi,
       normalizeScreenshots,
       instances,
     };

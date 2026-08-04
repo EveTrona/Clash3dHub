@@ -1,2 +1,4 @@
 .env
 config.js
+server/.env
+node_modules/

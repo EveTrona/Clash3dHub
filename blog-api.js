@@ -1,8 +1,9 @@
 (() => {
   const STORAGE_KEY = 'clash3d-blog-posts';
-  const FIREBASE_CONFIG = {
-    databaseURL: (window.FIREBASE_DATABASE_URL || '').trim(),
-  };
+
+  function apiBase() {
+    return String(window.API_BASE || '').replace(/\/$/, '');
+  }
 
   function getSeedPosts() {
     return Array.isArray(window.BLOG_POSTS) ? window.BLOG_POSTS : [];
@@ -65,51 +66,15 @@
     return (Array.isArray(posts) ? posts : []).map((post, index) => normalizePost(post, index));
   }
 
-  function hasFirebaseUrl() {
-    const databaseUrl = FIREBASE_CONFIG.databaseURL;
-    return Boolean(
-      databaseUrl &&
-        !databaseUrl.includes('YOUR-PROJECT-ID') &&
-        !databaseUrl.includes('your-project-id')
-    );
-  }
-
-  function getFirebasePostsUrl() {
-    return `${FIREBASE_CONFIG.databaseURL.replace(/\/$/, '')}/blog/posts.json`;
-  }
-
-  async function loadPostsFromFirebase() {
-    if (!hasFirebaseUrl()) return null;
-
+  async function loadPostsFromApi() {
     try {
-      const response = await fetch(getFirebasePostsUrl());
-      if (!response.ok) throw new Error(`Firebase read failed: ${response.status}`);
-
+      const response = await fetch(`${apiBase()}/api/blog/posts`);
+      if (!response.ok) throw new Error(`API read failed: ${response.status}`);
       const payload = await response.json();
-      if (!payload) return [];
-
-      return normalizePosts(Array.isArray(payload) ? payload : Object.values(payload));
+      return normalizePosts(Array.isArray(payload) ? payload : []);
     } catch (error) {
-      console.warn('Unable to load blog posts from Firebase:', error);
+      console.warn('Unable to load blog posts from API:', error);
       return null;
-    }
-  }
-
-  async function savePostsToFirebase(posts) {
-    if (!hasFirebaseUrl()) return false;
-
-    try {
-      const response = await fetch(getFirebasePostsUrl(), {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(posts),
-      });
-
-      if (!response.ok) throw new Error(`Firebase write failed: ${response.status}`);
-      return true;
-    } catch (error) {
-      console.warn('Unable to save blog posts to Firebase:', error);
-      return false;
     }
   }
 
@@ -138,10 +103,17 @@
 
     async getPosts() {
       try {
-        const remotePosts = await loadPostsFromFirebase();
-        if (remotePosts !== null) {
+        const remotePosts = await loadPostsFromApi();
+        if (remotePosts !== null && remotePosts.length) {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(remotePosts));
           return remotePosts;
+        }
+
+        // API empty: fall back to local seed data
+        if (remotePosts !== null && !remotePosts.length) {
+          const seeded = normalizePosts(getSeedPosts());
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+          return seeded;
         }
 
         const stored = localStorage.getItem(STORAGE_KEY);
@@ -175,20 +147,7 @@
     async savePosts(posts) {
       const normalized = normalizePosts(posts);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
-      await savePostsToFirebase(normalized);
       return normalized;
-    },
-
-    async seedFirebaseIfEmpty() {
-      const remotePosts = await loadPostsFromFirebase();
-      if (remotePosts === null) return { seeded: false, reason: 'not-connected' };
-      if (remotePosts.length) return { seeded: false, reason: 'already-has-data' };
-
-      const seedPosts = normalizePosts(getSeedPosts());
-      if (!seedPosts.length) return { seeded: false, reason: 'no-seed-data' };
-
-      await this.savePosts(seedPosts);
-      return { seeded: true, count: seedPosts.length };
     },
   };
 
