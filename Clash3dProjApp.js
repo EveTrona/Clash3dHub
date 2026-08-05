@@ -223,25 +223,27 @@
     root.innerHTML = `
       <style>
         #clash3d-community-root {
-          font-family: Arial, sans-serif;
+          font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
           max-width: 760px;
           margin: 24px auto;
           padding: 20px;
-          border-radius: 18px;
-          background: linear-gradient(135deg, #111827, #1f2937 60%, #0f172a);
-          color: #f8fafc;
-          box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+          border-radius: 28px;
+          background: var(--panel);
+          color: var(--text);
+          border: 2px solid var(--border-soft);
+          box-shadow: var(--shadow);
         }
 
         #clash3d-community-root h2 {
           margin: 0 0 6px;
           font-size: 1.6rem;
+          color: var(--text-strong);
         }
 
         #clash3d-community-root p {
           margin: 0 0 14px;
-          color: #cbd5e1;
-          line-height: 1.5;
+          color: var(--muted);
+          line-height: 1.55;
         }
 
         .community-panel {
@@ -252,19 +254,26 @@
         .community-form {
           display: grid;
           gap: 10px;
-          padding: 14px;
-          border-radius: 14px;
-          background: rgba(255, 255, 255, 0.06);
-          border: 1px solid rgba(255, 255, 255, 0.12);
+          padding: 16px;
+          border-radius: 20px;
+          background: var(--panel-strong);
+          border: 2px solid var(--border-soft);
         }
 
         .community-form input,
         .community-form textarea,
         .community-form button {
-          border: none;
-          border-radius: 10px;
+          border: 2px solid var(--border-soft);
+          border-radius: 14px;
           padding: 10px 12px;
           font-size: 0.95rem;
+          font-family: inherit;
+        }
+
+        .community-form input,
+        .community-form textarea {
+          background: #fff;
+          color: var(--text);
         }
 
         .community-form textarea {
@@ -273,14 +282,16 @@
         }
 
         .community-form button {
-          background: #22c55e;
+          background: linear-gradient(180deg, #8fd456 0%, var(--accent) 100%);
           color: white;
+          border-color: rgba(255, 255, 255, 0.5);
           cursor: pointer;
-          font-weight: 700;
+          font-weight: 800;
+          box-shadow: 0 3px 0 rgba(95, 168, 56, 0.3);
         }
 
         .community-form button:hover {
-          background: #16a34a;
+          filter: brightness(1.03);
         }
 
         .community-search {
@@ -289,16 +300,16 @@
 
         .community-search input {
           width: 100%;
-          border: 1px solid rgba(255, 255, 255, 0.14);
+          border: 2px solid var(--border-soft);
           border-radius: 999px;
-          padding: 10px 12px;
-          background: rgba(255, 255, 255, 0.08);
-          color: #f8fafc;
+          padding: 10px 14px;
+          background: #fff;
+          color: var(--text);
           font-size: 0.95rem;
         }
 
         .community-search input::placeholder {
-          color: #94a3b8;
+          color: var(--muted);
         }
 
         .community-actions {
@@ -309,7 +320,7 @@
         }
 
         .community-file {
-          color: #f8fafc;
+          color: var(--text);
           font-size: 0.9rem;
         }
 
@@ -320,16 +331,17 @@
         }
 
         .message-card {
-          padding: 12px 14px;
-          border-radius: 12px;
-          background: rgba(255, 255, 255, 0.08);
-          border: 1px solid rgba(255, 255, 255, 0.11);
+          padding: 14px 16px;
+          border-radius: 18px;
+          background: #fff;
+          border: 2px solid var(--border-soft);
           display: grid;
           gap: 8px;
+          box-shadow: var(--shadow-soft);
         }
 
         .message-card strong {
-          color: #86efac;
+          color: var(--accent-dark);
         }
 
         .message-meta {
@@ -337,7 +349,7 @@
           justify-content: space-between;
           gap: 8px;
           font-size: 0.8rem;
-          color: #94a3b8;
+          color: var(--muted);
           margin-bottom: 2px;
         }
 
@@ -346,29 +358,29 @@
           flex-wrap: wrap;
           gap: 8px;
           font-size: 0.8rem;
-          color: #cbd5e1;
+          color: var(--muted);
         }
 
         .message-subthread {
           display: grid;
           gap: 6px;
-          padding: 8px 10px;
-          border-radius: 10px;
-          background: rgba(15, 23, 42, 0.42);
-          border: 1px solid rgba(255, 255, 255, 0.08);
+          padding: 10px 12px;
+          border-radius: 14px;
+          background: var(--panel-strong);
+          border: 2px solid var(--border-soft);
         }
 
         .message-subthread-title {
           font-size: 0.78rem;
-          font-weight: 700;
+          font-weight: 800;
           letter-spacing: 0.08em;
           text-transform: uppercase;
-          color: #38bdf8;
+          color: var(--accent-2);
         }
 
         .message-subthread-item {
           font-size: 0.9rem;
-          color: #f8fafc;
+          color: var(--text);
         }
 
         .message-emojis {
@@ -381,19 +393,20 @@
           display: inline-flex;
           align-items: center;
           gap: 6px;
-          padding: 5px 8px;
+          padding: 5px 10px;
           border-radius: 999px;
-          background: rgba(34, 197, 94, 0.18);
-          color: #bbf7d0;
+          background: rgba(126, 200, 80, 0.2);
+          color: var(--accent-dark);
           font-size: 0.86rem;
-          border: 1px solid transparent;
+          border: 2px solid transparent;
           cursor: pointer;
+          font-weight: 700;
         }
 
         .emoji-pill.active {
-          background: rgba(56, 189, 248, 0.24);
-          border-color: rgba(56, 189, 248, 0.55);
-          color: #e0f2fe;
+          background: rgba(110, 181, 217, 0.25);
+          border-color: var(--accent-2);
+          color: #3d7a9e;
         }
 
         .message-toolbar {
@@ -405,18 +418,19 @@
         }
 
         .message-toolbar button {
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          background: rgba(255, 255, 255, 0.06);
-          color: #e2e8f0;
+          border: 2px solid var(--border-soft);
+          background: var(--panel-strong);
+          color: var(--text);
           border-radius: 999px;
           padding: 6px 12px;
           font-size: 0.82rem;
-          font-weight: 600;
+          font-weight: 700;
           cursor: pointer;
+          font-family: inherit;
         }
 
         .message-toolbar button:hover {
-          background: rgba(255, 255, 255, 0.12);
+          background: rgba(126, 200, 80, 0.15);
         }
 
         .reaction-picker {
@@ -434,69 +448,74 @@
         .reply-form {
           display: grid;
           gap: 8px;
-          padding: 10px;
-          border-radius: 10px;
-          background: rgba(15, 23, 42, 0.5);
-          border: 1px solid rgba(255, 255, 255, 0.1);
+          padding: 12px;
+          border-radius: 14px;
+          background: var(--panel-strong);
+          border: 2px solid var(--border-soft);
         }
 
         .reply-form input {
-          border: 1px solid rgba(255, 255, 255, 0.14);
-          border-radius: 10px;
+          border: 2px solid var(--border-soft);
+          border-radius: 12px;
           padding: 10px 12px;
-          background: rgba(255, 255, 255, 0.08);
-          color: #f8fafc;
+          background: #fff;
+          color: var(--text);
           font-size: 0.92rem;
         }
 
         .reply-form button {
           justify-self: start;
-          background: #38bdf8;
+          background: linear-gradient(180deg, #89cff0 0%, var(--accent-2) 100%);
           color: white;
-          border: none;
-          border-radius: 10px;
-          padding: 8px 12px;
-          font-weight: 700;
+          border: 2px solid rgba(255, 255, 255, 0.5);
+          border-radius: 999px;
+          padding: 8px 14px;
+          font-weight: 800;
           cursor: pointer;
+          font-family: inherit;
         }
 
         .reply-form button:hover {
-          background: #0ea5e9;
+          filter: brightness(1.05);
         }
 
         .attachment {
           margin-top: 8px;
           padding: 8px;
-          border-radius: 8px;
-          background: rgba(15, 23, 42, 0.55);
+          border-radius: 12px;
+          background: var(--panel-strong);
+          border: 2px solid var(--border-soft);
           overflow: auto;
         }
 
         .attachment img {
           max-width: 100%;
           max-height: 220px;
-          border-radius: 8px;
+          border-radius: 10px;
           display: block;
         }
 
         .status {
           font-size: 0.9rem;
-          color: #fbbf24;
+          color: #c97b2e;
+          font-weight: 600;
         }
 
         .auth-hint {
           margin: 0;
           font-size: 0.85rem;
-          color: #94a3b8;
+          color: var(--muted);
         }
 
         .auth-hint a {
-          color: #38bdf8;
+          color: var(--accent-2);
+          font-weight: 700;
         }
 
         #username-input[readonly] {
           opacity: 0.85;
           cursor: default;
+          background: var(--panel-strong);
         }
       </style>
 
