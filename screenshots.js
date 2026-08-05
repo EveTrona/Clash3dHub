@@ -93,6 +93,22 @@
 
     root.classList.add('screenshots-root');
     root.innerHTML = `
+      <div class="screenshot-upload panel" data-screenshot-upload hidden>
+        <div>
+          <p class="eyebrow">Share a moment</p>
+          <h4 class="screenshot-upload-title">Upload a screenshot</h4>
+          <p class="muted screenshot-upload-copy">Images are stored in Azure Blob Storage and appear in the gallery.</p>
+        </div>
+        <form class="screenshot-upload-form" data-screenshot-upload-form>
+          <input type="file" accept="image/*" data-screenshot-file required />
+          <label class="screenshot-score-field">
+            Score
+            <input type="number" min="0" step="1" value="0" data-screenshot-score />
+          </label>
+          <button class="button" type="submit">Upload image</button>
+          <p class="muted screenshot-upload-status" data-screenshot-upload-status></p>
+        </form>
+      </div>
       <div class="unity-link-panel panel" data-unity-link hidden>
         <div>
           <p class="eyebrow">Unity link</p>
@@ -145,6 +161,63 @@
     const unityLinkCode = root.querySelector('[data-unity-link-code]');
     const unityLinkUser = root.querySelector('[data-unity-link-user]');
     const unityLinkCopyBtn = root.querySelector('[data-unity-link-copy]');
+    const uploadPanel = root.querySelector('[data-screenshot-upload]');
+    const uploadForm = root.querySelector('[data-screenshot-upload-form]');
+    const uploadFileInput = root.querySelector('[data-screenshot-file]');
+    const uploadScoreInput = root.querySelector('[data-screenshot-score]');
+    const uploadStatus = root.querySelector('[data-screenshot-upload-status]');
+
+    function renderUploadPanel() {
+      const auth = window.Clash3DAuth;
+      if (!uploadPanel) return;
+      uploadPanel.hidden = !auth?.isLoggedIn?.();
+    }
+
+    if (uploadForm && uploadFileInput) {
+      uploadForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const auth = window.Clash3DAuth;
+        if (!auth?.isLoggedIn?.()) {
+          if (uploadStatus) uploadStatus.textContent = 'Please log in before uploading.';
+          return;
+        }
+
+        const file = uploadFileInput.files?.[0];
+        if (!file) {
+          if (uploadStatus) uploadStatus.textContent = 'Choose an image first.';
+          return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('author', auth.getUsername());
+        formData.append('score', uploadScoreInput?.value || '0');
+        formData.append('source', 'web');
+
+        const headers = {};
+        const token = auth.getToken?.();
+        if (token) headers.Authorization = `Bearer ${token}`;
+
+        if (uploadStatus) uploadStatus.textContent = 'Uploading to Azure Blob...';
+
+        try {
+          const response = await fetch(`${apiBase()}/api/uploads/screenshot`, {
+            method: 'POST',
+            headers,
+            body: formData,
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.error || `Upload failed (${response.status})`);
+
+          uploadForm.reset();
+          if (uploadScoreInput) uploadScoreInput.value = '0';
+          if (uploadStatus) uploadStatus.textContent = 'Upload complete!';
+          await refresh();
+        } catch (error) {
+          if (uploadStatus) uploadStatus.textContent = error.message || 'Upload failed.';
+        }
+      });
+    }
 
     function renderUnityLinkPanel() {
       const auth = window.Clash3DAuth;
@@ -204,7 +277,7 @@
         gridEl.innerHTML = `
           <div class="screenshots-empty panel">
             <h3>Waiting for the next highlight</h3>
-            <p class="muted">API uploads land in PostgreSQL and show up here automatically.</p>
+            <p class="muted">Upload from Unity or use the form above after logging in.</p>
           </div>
         `;
         return;
@@ -273,7 +346,11 @@
     refresh();
 
     renderUnityLinkPanel();
-    document.addEventListener('clash3d-auth-ready', renderUnityLinkPanel);
+    renderUploadPanel();
+    document.addEventListener('clash3d-auth-ready', () => {
+      renderUnityLinkPanel();
+      renderUploadPanel();
+    });
 
     return {
       refresh,

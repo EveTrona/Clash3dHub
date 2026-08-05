@@ -682,6 +682,58 @@ body.demo-mode {
   gap: 18px;
 }
 
+.screenshot-upload {
+  display: grid;
+  gap: 14px;
+  background: linear-gradient(135deg, rgba(255, 248, 235, 0.95), rgba(168, 224, 106, 0.2));
+}
+
+.screenshot-upload[hidden] {
+  display: none;
+}
+
+.screenshot-upload-title {
+  margin: 0 0 6px;
+}
+
+.screenshot-upload-copy {
+  margin: 0;
+}
+
+.screenshot-upload-form {
+  display: grid;
+  gap: 12px;
+  max-width: 420px;
+}
+
+.screenshot-upload-form input[type='file'] {
+  font-family: inherit;
+  color: var(--text);
+}
+
+.screenshot-score-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.screenshot-score-field input {
+  border: 2px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font: inherit;
+  background: #fff;
+  color: var(--text);
+  max-width: 160px;
+}
+
+.screenshot-upload-status {
+  margin: 0;
+  min-height: 1.2em;
+}
+
 .unity-link-panel {
   display: flex;
   flex-wrap: wrap;

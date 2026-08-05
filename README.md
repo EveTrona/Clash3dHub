@@ -57,28 +57,46 @@ Open `http://localhost:3000`.
 | POST | `/api/messages/:id/replies` | reply |
 | POST | `/api/messages/:id/reactions` | react |
 | GET | `/api/blog/posts` | blog list |
-| GET/POST | `/api/screenshots` | screenshots (Unity posts here) |
+| GET/POST | `/api/screenshots` | screenshot list / metadata-only create |
+| POST | `/api/uploads/screenshot` | upload image → Azure Blob + DB |
+| GET | `/api/uploads/status` | check Blob configuration |
 | GET/PUT | `/api/playerLinks/:code` | Unity link code |
 
-## Unity screenshot author
+## Azure Blob screenshot uploads
 
-1. User logs in on the website.
-2. Site writes `/api/playerLinks/{code}` with the username.
-3. Dashboard shows the 6-character link code.
-4. Unity reads the code, stores `author`, and POSTs to `/api/screenshots`.
+1. Azure Portal → **Storage account** → **Access keys** → copy connection string  
+2. Add to `server/.env`:
 
-Example Unity payload:
-
-```json
-{
-  "imageUrl": "https://example.com/capture.jpg",
-  "fileName": "match-042.jpg",
-  "author": "NovaStrike",
-  "score": 1280,
-  "source": "unity",
-  "createdAt": 1710000000000
-}
+```env
+AZURE_STORAGE_CONNECTION_STRING=DefaultEndpointsProtocol=https;AccountName=...
+AZURE_STORAGE_CONTAINER=screenshots
 ```
+
+3. Restart: `sudo systemctl restart clash3dhub`
+
+The API auto-creates the container with **blob public read** (OK for demos).
+
+### Unity upload (multipart)
+
+```http
+POST /api/uploads/screenshot
+Content-Type: multipart/form-data
+
+file: (image)
+author: NovaStrike
+score: 1280
+source: unity
+```
+
+### Web upload
+
+Log in on Dashboard → screenshot section → **Upload a screenshot** (files go to Blob).
+
+### Unity author link (unchanged)
+
+1. User logs in on the website → Dashboard shows 6-character link code  
+2. Unity: `GET /api/playerLinks/{code}` → save `username` as `author`  
+3. Unity uploads via `POST /api/uploads/screenshot` with `author` field
 
 ## Deploy on Azure VM (short)
 
@@ -87,7 +105,7 @@ Example Unity payload:
 cd /var/www/clash3dhub   # or your clone path
 npm install
 cp server/.env.example server/.env
-# set DATABASE_URL
+# set DATABASE_URL and AZURE_STORAGE_CONNECTION_STRING
 npm run migrate
 npm start
 # or: pm2 start server/index.js --name clash3dhub

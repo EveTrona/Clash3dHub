@@ -8,6 +8,7 @@ const authRoutes = require('./routes/auth');
 const messagesRoutes = require('./routes/messages');
 const blogRoutes = require('./routes/blog');
 const screenshotsRoutes = require('./routes/screenshots');
+const uploadsRoutes = require('./routes/uploads');
 const playerLinksRoutes = require('./routes/playerLinks');
 
 const app = express();
@@ -25,6 +26,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/messages', messagesRoutes);
 app.use('/api/blog', blogRoutes);
 app.use('/api/screenshots', screenshotsRoutes);
+app.use('/api/uploads', uploadsRoutes);
 app.use('/api/playerLinks', playerLinksRoutes);
 
 // Serve static site from repo root (same process works for MVP deploy)
