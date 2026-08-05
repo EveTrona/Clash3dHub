@@ -2,3 +2,5 @@
 config.js
 server/.env
 node_modules/
+uploads/screenshots/*
+!uploads/screenshots/.gitkeep

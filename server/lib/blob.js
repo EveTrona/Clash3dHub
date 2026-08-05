@@ -1,33 +1,9 @@
-const { BlobServiceClient } = require('@azure/storage-blob');
+const fs = require('fs');
+const fsp = require('fs').promises;
+const path = require('path');
 
-let containerClientPromise = null;
-
-function getBlobConfig() {
-  const connectionString = String(process.env.AZURE_STORAGE_CONNECTION_STRING || '').trim();
-  const containerName = String(process.env.AZURE_STORAGE_CONTAINER || 'screenshots').trim();
-
-  if (!connectionString) {
-    throw new Error('AZURE_STORAGE_CONNECTION_STRING is not configured in server/.env');
-  }
-  if (!containerName) {
-    throw new Error('AZURE_STORAGE_CONTAINER is not configured in server/.env');
-  }
-
-  return { connectionString, containerName };
-}
-
-async function getContainerClient() {
-  if (!containerClientPromise) {
-    containerClientPromise = (async () => {
-      const { connectionString, containerName } = getBlobConfig();
-      const serviceClient = BlobServiceClient.fromConnectionString(connectionString);
-      const containerClient = serviceClient.getContainerClient(containerName);
-      await containerClient.createIfNotExists({ access: 'blob' });
-      return containerClient;
-    })();
-  }
-  return containerClientPromise;
-}
+const UPLOAD_ROOT = path.join(__dirname, '..', '..', 'uploads', 'screenshots');
+const PUBLIC_PREFIX = '/uploads/screenshots';
 
 function extensionForMime(mimeType) {
   switch (mimeType) {
@@ -52,27 +28,35 @@ function sanitizeBaseName(name) {
   return base || 'capture';
 }
 
+async function ensureUploadDir() {
+  await fsp.mkdir(UPLOAD_ROOT, { recursive: true });
+}
+
+/**
+ * 把图片写到 VM 本地磁盘，通过 /uploads/screenshots/... 公开访问。
+ * 不依赖 Azure Blob。
+ */
 async function uploadImageBuffer(buffer, mimeType, originalName) {
-  const containerClient = await getContainerClient();
+  await ensureUploadDir();
+
   const ext = extensionForMime(mimeType);
   const safeName = sanitizeBaseName(originalName);
-  const blobName = `shots/${Date.now()}-${safeName}.${ext}`;
-  const blockBlobClient = containerClient.getBlockBlobClient(blobName);
+  const fileName = `${Date.now()}-${safeName}.${ext}`;
+  const absPath = path.join(UPLOAD_ROOT, fileName);
 
-  await blockBlobClient.uploadData(buffer, {
-    blobHTTPHeaders: { blobContentType: mimeType },
-  });
+  await fsp.writeFile(absPath, buffer);
 
   return {
-    blobName,
+    blobName: fileName,
     fileName: `${safeName}.${ext}`,
-    imageUrl: blockBlobClient.url,
+    imageUrl: `${PUBLIC_PREFIX}/${fileName}`,
   };
 }
 
 async function isBlobConfigured() {
   try {
-    getBlobConfig();
+    await ensureUploadDir();
+    await fsp.access(UPLOAD_ROOT, fs.constants.W_OK);
     return true;
   } catch {
     return false;
@@ -82,5 +66,6 @@ async function isBlobConfigured() {
 module.exports = {
   uploadImageBuffer,
   isBlobConfigured,
-  getBlobConfig,
+  UPLOAD_ROOT,
+  PUBLIC_PREFIX,
 };

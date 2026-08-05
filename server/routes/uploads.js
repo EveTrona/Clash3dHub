@@ -24,6 +24,7 @@ const upload = multer({
 router.get('/status', async (_req, res) => {
   res.json({
     configured: await isBlobConfigured(),
+    storage: 'local',
     maxFileSize: MAX_FILE_SIZE,
     allowedTypes: [...ALLOWED_MIME],
   });
@@ -43,7 +44,7 @@ router.post('/screenshot', optionalAuth, (req, res, next) => {
   try {
     if (!(await isBlobConfigured())) {
       return res.status(503).json({
-        error: 'Azure Blob Storage is not configured. Set AZURE_STORAGE_CONNECTION_STRING in server/.env.',
+        error: 'Local upload directory is not writable (uploads/screenshots).',
       });
     }
 

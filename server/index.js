@@ -29,6 +29,9 @@ app.use('/api/screenshots', screenshotsRoutes);
 app.use('/api/uploads', uploadsRoutes);
 app.use('/api/playerLinks', playerLinksRoutes);
 
+// Local screenshot files (Node disk storage, no Azure)
+app.use('/uploads', express.static(path.join(ROOT, 'uploads')));
+
 // Serve static site from repo root (same process works for MVP deploy)
 app.use(express.static(ROOT, { index: ['index.html'] }));
 
