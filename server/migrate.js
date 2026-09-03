@@ -6,11 +6,19 @@ const path = require('path');
 const { pool } = require('./db');
 
 async function migrate() {
-  const sqlPath = path.join(__dirname, 'migrations', '001_init.sql');
-  const sql = fs.readFileSync(sqlPath, 'utf8');
+  const dir = path.join(__dirname, 'migrations');
+  const files = fs
+    .readdirSync(dir)
+    .filter((name) => /^\d{3}_.+\.sql$/.test(name) && !name.startsWith('000_'))
+    .sort();
 
-  console.log('Running migration:', sqlPath);
-  await pool.query(sql);
+  for (const file of files) {
+    const sqlPath = path.join(dir, file);
+    const sql = fs.readFileSync(sqlPath, 'utf8');
+    console.log('Running migration:', sqlPath);
+    await pool.query(sql);
+  }
+
   console.log('Migration complete.');
   await pool.end();
 }

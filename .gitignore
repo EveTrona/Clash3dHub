@@ -4,3 +4,5 @@ server/.env
 node_modules/
 uploads/screenshots/*
 !uploads/screenshots/.gitkeep
+uploads/games/*
+!uploads/games/.gitkeep

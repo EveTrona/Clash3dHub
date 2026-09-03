@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clash3D Games</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="page games-page">
+    <header class="topbar">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">🌿</span>
+        <span>Clash3D Hub</span>
+      </a>
+      <nav class="topnav" aria-label="Primary navigation">
+        <a href="index.html">Overview</a>
+        <a href="dashboard.html">Community</a>
+        <a href="blog.html">Blog</a>
+        <a class="active" href="games.html">Games</a>
+      </nav>
+      <div class="auth-slot" data-auth-slot></div>
+      <button class="menu-toggle" type="button" aria-label="Toggle navigation">☰</button>
+    </header>
+
+    <main class="games-layout">
+      <section class="games-hero panel">
+        <div>
+          <p class="eyebrow">Android library</p>
+          <h1>Share and download Clash3D APKs</h1>
+          <p class="hero-copy">
+            Log in to upload a build. Anyone on the hub can download it — files stay on this VM’s local disk, no cloud blob required.
+          </p>
+        </div>
+        <div class="games-hero-stats">
+          <div>
+            <p class="stat-value" data-games-total>0</p>
+            <p class="muted">Published builds</p>
+          </div>
+          <div>
+            <p class="stat-value" data-games-limit>—</p>
+            <p class="muted">Max APK size</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="games-library" data-games-root></section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="auth.js"></script>
+    <script src="games.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

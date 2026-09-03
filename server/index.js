@@ -10,10 +10,13 @@ const blogRoutes = require('./routes/blog');
 const screenshotsRoutes = require('./routes/screenshots');
 const uploadsRoutes = require('./routes/uploads');
 const playerLinksRoutes = require('./routes/playerLinks');
+const gamesRoutes = require('./routes/games');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 const ROOT = path.join(__dirname, '..');
+const UPLOAD_TIMEOUT_MS = Number(process.env.UPLOAD_TIMEOUT_MS) || 10 * 60 * 1000;
 
 app.use(cors());
 app.use(express.json({ limit: '2mb' }));
@@ -28,6 +31,7 @@ app.use('/api/blog', blogRoutes);
 app.use('/api/screenshots', screenshotsRoutes);
 app.use('/api/uploads', uploadsRoutes);
 app.use('/api/playerLinks', playerLinksRoutes);
+app.use('/api/games', gamesRoutes);
 
 // Local screenshot files (Node disk storage, no Azure)
 app.use('/uploads', express.static(path.join(ROOT, 'uploads')));
@@ -40,6 +44,10 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Server error.' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Clash3D Hub API + static site on http://localhost:${PORT}`);
+const server = app.listen(PORT, HOST, () => {
+  console.log(`Clash3D Hub API + static site on http://${HOST}:${PORT}`);
 });
+
+server.timeout = UPLOAD_TIMEOUT_MS;
+server.headersTimeout = UPLOAD_TIMEOUT_MS + 10_000;
+server.requestTimeout = UPLOAD_TIMEOUT_MS + 10_000;

@@ -972,13 +972,263 @@ body.lightbox-open {
   overflow: hidden;
 }
 
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.dashboard-card > .button {
+  justify-self: start;
+  margin-top: 4px;
+}
+
+.games-layout {
+  display: grid;
+  gap: 16px;
+  max-width: 1200px;
+  margin: 24px auto;
+  padding: 0 24px 24px;
+}
+
+.games-hero {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1.6fr 0.8fr;
+  align-items: center;
+  background: linear-gradient(135deg, rgba(168, 224, 106, 0.38), rgba(184, 228, 249, 0.4));
+}
+
+.games-hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+}
+
+.games-hero-stats {
+  display: grid;
+  gap: 14px;
+}
+
+.games-hero-stats .stat-value {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--accent-dark);
+}
+
+.games-library,
+.games-root {
+  display: grid;
+  gap: 18px;
+}
+
+.game-upload {
+  display: grid;
+  gap: 16px;
+}
+
+.game-upload[hidden],
+.game-login-hint[hidden] {
+  display: none;
+}
+
+.game-login-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.game-upload-title {
+  margin: 0 0 6px;
+}
+
+.game-upload-copy {
+  margin: 0;
+  max-width: 720px;
+}
+
+.game-upload-form {
+  display: grid;
+  grid-template-columns: 1fr 160px;
+  gap: 12px;
+}
+
+.game-upload-span,
+.game-upload-actions {
+  grid-column: 1 / -1;
+}
+
+.game-upload-form label {
+  display: grid;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.game-upload-form input,
+.game-upload-form textarea {
+  width: 100%;
+  border: 2px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 10px 12px;
+  font: inherit;
+  background: #fff;
+  color: var(--text);
+  resize: vertical;
+}
+
+.game-upload-form input:focus,
+.game-upload-form textarea:focus {
+  outline: none;
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px rgba(110, 181, 217, 0.2);
+}
+
+.game-upload-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.game-upload-status {
+  margin: 0;
+  min-height: 1.2em;
+}
+
+.game-upload-progress {
+  grid-column: 1 / -1;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(126, 200, 80, 0.16);
+  overflow: hidden;
+  border: 2px solid var(--border-soft);
+}
+
+.game-upload-progress[hidden] {
+  display: none;
+}
+
+.game-upload-progress-bar {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  transition: width 120ms ease;
+}
+
+.games-toolbar {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: end;
+  flex-wrap: wrap;
+}
+
+.games-heading {
+  margin: 0 0 4px;
+  color: var(--text-strong);
+}
+
+.games-status {
+  margin: 0;
+}
+
+.games-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.game-card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  position: relative;
+}
+
+.game-card h3 {
+  margin: 8px 0 0;
+}
+
+.game-card-badge {
+  justify-self: start;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(126, 200, 80, 0.18);
+  border: 2px solid var(--accent);
+  color: var(--accent-dark);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.game-card-version {
+  margin: 0;
+  font-weight: 800;
+  color: var(--accent-2);
+}
+
+.game-card-copy {
+  margin: 0;
+  min-height: 3.2em;
+}
+
+.game-card-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin: 6px 0 0;
+}
+
+.game-card-meta div {
+  display: grid;
+  gap: 2px;
+}
+
+.game-card-meta dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 800;
+}
+
+.game-card-meta dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.game-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.games-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 28px;
+}
+
+.games-empty h3 {
+  margin: 0 0 8px;
+}
+
 @media (max-width: 900px) {
   .app-shell,
   .dashboard-layout,
   .hero,
   .cards,
   .blog-hero,
-  .blog-grid {
+  .blog-grid,
+  .games-hero,
+  .game-upload-form {
     grid-template-columns: 1fr;
   }
 }

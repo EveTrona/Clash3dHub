@@ -28,6 +28,19 @@ document.addEventListener('DOMContentLoaded', () => {
     livePosts.textContent = String(window.COMMUNITY_MESSAGES.length);
   }
 
+  const apkCount = document.getElementById('apk-count');
+  if (apkCount) {
+    const apiBase = String(window.API_BASE || '').replace(/\/$/, '');
+    fetch(`${apiBase}/api/games`)
+      .then((response) => (response.ok ? response.json() : []))
+      .then((games) => {
+        apkCount.textContent = String(Array.isArray(games) ? games.length : 0);
+      })
+      .catch(() => {
+        apkCount.textContent = '0';
+      });
+  }
+
   if (currentDate) {
     currentDate.textContent = new Date().toLocaleDateString(undefined, {
       month: 'short',

@@ -44,6 +44,7 @@ Open `http://localhost:3000`.
 - `index.html` — overview
 - `dashboard.html` — community feed and screenshot gallery
 - `blog.html` — blog list
+- `games.html` — upload and download Android APKs
 - `login.html` — register / login
 
 ## API
@@ -61,6 +62,11 @@ Open `http://localhost:3000`.
 | POST | `/api/uploads/screenshot` | upload image → Azure Blob + DB |
 | GET | `/api/uploads/status` | check Blob configuration |
 | GET/PUT | `/api/playerLinks/:code` | Unity link code |
+| GET | `/api/games` | list published APKs |
+| GET | `/api/games/status` | local disk + size limits |
+| POST | `/api/games` | upload APK (login required, multipart `file`) |
+| GET | `/api/games/:id/download` | download APK |
+| DELETE | `/api/games/:id` | delete own APK (login required) |
 
 ## Azure Blob screenshot uploads
 
@@ -112,3 +118,57 @@ npm start
 ```
 
 Open firewall / NSG ports **80** (and later **443**). For production, put Nginx in front and proxy `/api` to port 3000.
+
+## Game APK uploads (VM disk)
+
+APKs are stored on the VM at `uploads/games/` and metadata in PostgreSQL. Nothing is sent to Azure Blob, so a small VM works as long as it has disk space.
+
+On the VM after pulling this change:
+
+```bash
+npm run migrate
+sudo systemctl restart clash3dhub   # or: pm2 restart clash3dhub
+```
+
+Optional `server/.env` limits:
+
+```env
+GAME_MAX_MB=200
+GAME_MAX_PER_USER=8
+UPLOAD_TIMEOUT_MS=600000
+HOST=0.0.0.0
+```
+
+If Nginx proxies the Node process, raise the body size and timeouts or large APKs will fail with 413:
+
+```nginx
+client_max_body_size 200m;
+proxy_read_timeout 600s;
+proxy_send_timeout 600s;
+proxy_request_buffering off;
+```
+
+Make sure the service user can write the folder:
+
+```bash
+mkdir -p uploads/games
+sudo chown -R "$USER":"$USER" uploads
+```
+
+### Web flow
+
+1. Log in → **Games** → fill title / version / APK → Upload  
+2. Anyone can click **Download APK** (Android may ask to allow installs from the browser)
+
+### API upload (multipart)
+
+```http
+POST /api/games
+Authorization: Bearer <token>
+Content-Type: multipart/form-data
+
+file: (apk)
+title: Clash3D Arena
+version: 1.0
+description: Weekly build
+```
